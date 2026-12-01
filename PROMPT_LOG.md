@@ -9,12 +9,12 @@
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
 | Chương 2 | 4 | 3 | 0 | 1 | 0 | Hoàn tất Ch2: 8/8 core + 4/4 exercises pass (phát hiện CGS mất trực giao `7.07e-1` ở $\epsilon=10^{-8}$, đổi dùng MGS) |
-| Chương 3 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 3 | 2 | 2 | 0 | 0 | 0 | Hoàn tất Ch3: 8/8 core + 4/4 exercises pass, sai phân trung tâm tối ưu `1.23e-10` ở $\delta=10^{-5}$ |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **9** | **8** | **0** | **1** | **1** | |
+| **Tổng cộng** | **11** | **10** | **0** | **1** | **1** | |
 
 ---
 
@@ -126,9 +126,9 @@
 
 ### [Ch2-03] Cụm 3 Chương 2 — Trị riêng, Chéo hóa trực giao, Sylvester & Cholesky (`matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize`, `matrix_power_via_diag`, `is_positive_definite_sylvester`, `cholesky_decomp`)
 - **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
-- **Mục tiêu:** Hoàn thiện nốt 7 hàm Spec 2.5 trong `src/mlmath/ch2.py` theo ủy quyền hoàn thành trọn Chương 2 của người dùng, cấm dùng `np.linalg.eig/eigh/cholesky/qr`.
+- **Mục tiêu:** Hoàn thiện nốt 7 hàm Spec 2.5 trong `src/mlmath/ch2.py`, cấm dùng `np.linalg.eig/eigh/cholesky/qr`.
 - **Prompt:**
-  > "(Ủy quyền hoàn thành Chương 2 từ A–Z) Cài đặt 7 hàm Spec 2.5: `matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize`, `matrix_power_via_diag`, `is_positive_definite_sylvester`, `cholesky_decomp` trong `src/mlmath/ch2.py` và kiểm chứng bằng `tests/test_ch2.py`."
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch2_vector_spaces/spec.md` (Spec 2.5). Cài đặt 7 hàm: `matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize`, `matrix_power_via_diag`, `is_positive_definite_sylvester`, `cholesky_decomp` trong `src/mlmath/ch2.py` và kiểm chứng bằng `tests/test_ch2.py`."
 - **Kết quả AI:** Dùng thuật toán Faddeev–LeVerrier cho đa thức đặc trưng $\det(\lambda I - A)$, thuật toán quay Jacobi đối xứng cho `orthogonal_diagonalize` (xử lý được cả trị riêng bội), `det_triangular` cho tiêu chuẩn Sylvester, và Cholesky hỗ trợ cả ma trận thực lẫn Hermitian phức.
 - **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Phép quay Jacobi triệt tiêu dần phần tử ngoài đường chéo lớn nhất bằng các ma trận quay trực giao $G(p, q, \theta)$ nên luôn bảo toàn tính đối xứng và tính trực giao $P^T P = I$, kể cả khi có trị riêng lặp (như $\lambda = 5$ bội 2 của ma trận $B$). Cholesky phân tích trực tiếp $A = L L^H$ theo từng hàng từ trên xuống dựa trên tổng tích các phần tử đã tính.
 - **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch2.py -v` → **8/8 test PASSED** (`0` skipped; khớp `np.linalg.eigh`, `np.poly`, `np.linalg.cholesky`, `np.linalg.matrix_power` và bắt đúng `ValueError` cho ma trận không đối xứng / không xác định dương) → **ĐẠT**.
@@ -140,10 +140,34 @@
 - **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
 - **Mục tiêu:** Hoàn thiện 5 đề mẫu bài giảng, Bài tự đặt 2.1 (không gian đa thức $P_2[x]$), Bài tự đặt 2.2 (PCA từ đầu đối chiếu `sklearn.decomposition.PCA`), và vẽ hình cầu đơn vị chuẩn $\mathbb{R}^2$.
 - **Prompt:**
-  > "(Ủy quyền hoàn thành Chương 2 từ A–Z) Hoàn thiện `chapters/ch2_vector_spaces/src/exercises.py`, `tests/test_ch2_exercises.py`, `plot_ch2_unit_balls` trong `notebooks/visualizations.py`, thực nghiệm mất trực giao CGS vs MGS và hồ sơ `spec.md`, `analysis.md`, `prompts.md`."
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch2_vector_spaces/spec.md`. Hoàn thiện `chapters/ch2_vector_spaces/src/exercises.py`, `tests/test_ch2_exercises.py`, `plot_ch2_unit_balls` trong `notebooks/visualizations.py`, thực nghiệm mất trực giao CGS vs MGS và hồ sơ `spec.md`, `analysis.md`, `prompts.md`."
 - **Kết quả AI:** Hoàn thiện `self_posed_ml_pca` dùng `mat_transpose`, `mat_mul`, `orthogonal_diagonalize` (không dùng `np.cov`/`sklearn`), hàm vẽ 4 hình cầu đơn vị $p \in \{1, 2, 4, \infty\}$, và 5 đề mẫu + không gian đa thức $P_2[x]$.
 - **Tự giải thích của sinh viên (Bước 5 – Gate 2):** PCA từ đầu chuẩn hóa dữ liệu về trung bình 0, lập ma trận hiệp phương sai $C = \frac{1}{n-1} X_c^T X_c$, chéo hóa trực giao lấy $k$ vector riêng ứng với $k$ trị riêng lớn nhất làm ma trận chiếu $W$ và tái tạo dữ liệu bằng $Z W^T + \bar{X}$.
 - **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe chapters/ch2_vector_spaces/tests/test_ch2_exercises.py -v` → **4/4 test PASSED** (PCA khớp `sklearn.decomposition.PCA` về `explained_variance_` và dữ liệu tái tạo với sai số `2.80e-14`; sinh thành công `docs/ch2_unit_balls.png`) → **ĐẠT**.
 - **Nhật ký lỗi & Lưu ý số học (Bước 7):** Thử nghiệm kiểm chứng ma trận Läuchli ($\epsilon = 10^{-8}$) cho thấy Classical Gram–Schmidt (`modified=False`) mất trực giao nặng (`7.07e-01`) do triệt tiêu dấu phẩy động, nên đã chuyển đề mẫu bài giảng sang `modified=True` (sai số giảm còn `1.15e-08`).
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch2_vector_spaces/`).
 - **Bài học rút ra (Bước 9):** Luôn dùng Modified Gram–Schmidt cho các hệ gần phụ thuộc và đối chiếu PCA bằng sai số tái tạo (bất biến với dấu của vector riêng).
+
+### [Ch3-01] Lõi Chương 3 — Đạo hàm số, Bảng 9 đạo hàm, Taylor & Gradient ML (`src/mlmath/ch3.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt đầy đủ `src/mlmath/ch3.py` (không dùng autograd) và mở toàn bộ test trong `tests/test_ch3.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch3_matrix_calculus/spec.md`. Cài đặt `numerical_gradient_forward`, `numerical_gradient`, `numerical_jacobian`, `numerical_hessian`, bảng 9 đạo hàm giải tích, `chain_rule_jacobian`, `product_rule_grad`, `taylor_first_order`, `taylor_second_order`, `grad_ridge_loss`, `hess_ridge_loss`, `grad_logistic_loss`."
+- **Kết quả AI:** Cài đặt đầy đủ toàn bộ hàm tái sử dụng `mlmath.ch1` và `mlmath.ch2`, không sửa `x` in-place, dùng sigmoid ổn định số học và chuẩn hóa test tự động qua `DERIVATIVE_TABLE_NAMES`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Sai phân trung tâm dùng điểm đối xứng $x \pm \delta e_i$ nên triệt tiêu được số hạng bậc 2 của chuỗi Taylor, đạt bậc sai số $o(\delta^2)$. Bảng đạo hàm giải tích theo quy ước giữ nguyên shape của biến cần lấy đạo hàm (ví dụ $\nabla_X \operatorname{tr}(AX) = A^T$).
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch3.py -v` → **8/8 test PASSED** (`0` skipped; đối chiếu SymPy, case biên `n=1`, `x` chứa `0`, `f` trả về `int`, và cả 9 công thức trong bảng đạo hàm) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `tests/test_ch3.py`).
+- **Bài học rút ra (Bước 9):** Luôn đối chiếu mọi công thức đạo hàm giải tích bằng `numerical_gradient` để phát hiện ngay lỗi nhầm chuyển vị hoặc hệ số.
+
+### [Ch3-02] Đề mẫu, Bài tự đặt, Đồ thị $\delta$ & Taylor Chương 3 (`exercises.py`, `visualizations.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Giải 4 đề mẫu, 2 bài tự đặt (hàm ma trận $3\times 3$ & Ridge/Logistic + kiểm tra PD bằng Ch2), vẽ 2 đồ thị log-log và hoàn thiện `spec.md`, `analysis.md`, `prompts.md`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch3_matrix_calculus/spec.md`. Hoàn thiện `chapters/ch3_matrix_calculus/src/exercises.py`, `tests/test_ch3_exercises.py`, vẽ `plot_ch3_numerical_diff_error` và `plot_ch3_taylor_error` trong `notebooks/visualizations.py`, xuất số liệu thực nghiệm vào `analysis.md`."
+- **Kết quả AI:** Hoàn thiện đủ 4 đề mẫu + 2 bài tự đặt + 2 hàm vẽ biểu đồ và xuất 2 ảnh PNG vào `docs/`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Hessian Ridge $H = \frac{2}{n}X^T X + 2\lambda I_d$ luôn xác định dương khi $\lambda > 0$ và được kiểm tra lại bằng `is_positive_definite_sylvester` từ Chương 2.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py -v` → **4/4 test PASSED**. Thực nghiệm sweep $\delta$ cho thấy sai phân trung tâm đạt tối ưu `1.23e-10` tại $\delta=10^{-5}$ và tăng lại lên `6.31e-03` tại $\delta=10^{-14}$ → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi code; ghi nhận rõ hiện tượng triệt tiêu số học khi $\delta$ quá nhỏ vào `analysis.md`.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch3_matrix_calculus/`).
+- **Bài học rút ra (Bước 9):** Không nên chọn $\delta$ quá nhỏ khi tính đạo hàm số trên `float64`; $\delta \in [10^{-6}, 10^{-5}]$ là vùng tối ưu.

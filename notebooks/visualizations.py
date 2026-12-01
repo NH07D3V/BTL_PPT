@@ -48,14 +48,89 @@ def plot_ch2_unit_balls(
     plt.close(fig)
 
 
-def plot_ch3_numerical_diff_error() -> None:
+def plot_ch3_numerical_diff_error(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
     """Ch3: Vẽ sai số sai phân tiến o(delta) và sai phân trung tâm o(delta^2) theo delta trên thang log-log."""
-    raise NotImplementedError("TODO (Ch3): Thử delta = np.logspace(-12, -1, 30) và đối chiếu đạo hàm đúng.")
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from mlmath.ch3 import numerical_gradient, numerical_gradient_forward
+
+    f = lambda x: float(np.exp(x[0]) * np.sin(x[1]) + x[0] ** 3)
+    x0 = np.array([0.8, 0.6])
+    exact = np.array([
+        np.exp(0.8) * np.sin(0.6) + 3.0 * (0.8 ** 2),
+        np.exp(0.8) * np.cos(0.6),
+    ])
+
+    deltas = np.logspace(-12, -1, 35)
+    err_fwd = [float(np.linalg.norm(numerical_gradient_forward(f, x0, delta=d) - exact)) for d in deltas]
+    err_ctr = [float(np.linalg.norm(numerical_gradient(f, x0, delta=d) - exact)) for d in deltas]
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.loglog(deltas, err_fwd, "o-", label="Sai phân tiến o(delta)")
+    ax.loglog(deltas, err_ctr, "s-", label="Sai phân trung tâm o(delta^2)")
+    ax.set_xlabel("Bước delta (log scale)")
+    ax.set_ylabel("Sai số ||grad_num - grad_exact||_2 (log scale)")
+    ax.set_title("Sai số đạo hàm số theo bước delta")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)
 
 
-def plot_ch3_taylor_error() -> None:
+def plot_ch3_taylor_error(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
     """Ch3: Vẽ sai số xấp xỉ Taylor bậc 1 và bậc 2 của hàm 2 biến khi tiến gần x0."""
-    raise NotImplementedError("TODO (Ch3): Minh họa tốc độ giảm O(||dx||^2) vs O(||dx||^3).")
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from mlmath.ch3 import taylor_first_order, taylor_second_order
+
+    f = lambda x: float(np.exp(x[0]) * np.cos(x[1]) + 0.5 * x[0] ** 2 * x[1])
+    grad_f = lambda x: np.array([
+        np.exp(x[0]) * np.cos(x[1]) + x[0] * x[1],
+        -np.exp(x[0]) * np.sin(x[1]) + 0.5 * x[0] ** 2,
+    ])
+    hess_f = lambda x: np.array([
+        [np.exp(x[0]) * np.cos(x[1]) + x[1], -np.exp(x[0]) * np.sin(x[1]) + x[0]],
+        [-np.exp(x[0]) * np.sin(x[1]) + x[0], -np.exp(x[0]) * np.cos(x[1])],
+    ])
+
+    x0 = np.array([0.5, 0.4])
+    direction = np.array([1.0, -0.7]) / np.linalg.norm([1.0, -0.7])
+    radii = np.logspace(-4, 0, 25)
+    err1 = [abs(f(x0 + r * direction) - taylor_first_order(f, grad_f, x0, x0 + r * direction)) for r in radii]
+    err2 = [abs(f(x0 + r * direction) - taylor_second_order(f, grad_f, hess_f, x0, x0 + r * direction)) for r in radii]
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.loglog(radii, err1, "o-", label="Taylor bậc 1: O(||dx||^2)")
+    ax.loglog(radii, err2, "s-", label="Taylor bậc 2: O(||dx||^3)")
+    ax.set_xlabel("Khoảng cách ||x - x0||_2 (log scale)")
+    ax.set_ylabel("Sai số tuyệt đối |f(x) - T_k(x)| (log scale)")
+    ax.set_title("Sai số xấp xỉ Taylor bậc 1 vs bậc 2")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)
 
 
 def plot_ch4_lln_clt_and_histograms() -> None:

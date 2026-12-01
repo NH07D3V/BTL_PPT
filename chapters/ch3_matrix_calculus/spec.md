@@ -46,10 +46,12 @@
 
 ## 4. Hai bài tập tự đặt
 
-### Bài 3.1 (Cơ bản): `[Hàm của ma trận 3x3 hoặc hàm hợp nhiều lớp]`
-- **Đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[SymPy + numerical_gradient]`
+### Bài 3.1 (Cơ bản): Hàm của ma trận $3\times 3$ $h(X) = \operatorname{tr}(X^T A X) + \det(X)$
+- **Đầu vào cụ thể:** $A$ đối xứng dương $3\times 3$, $X = R + 2.5 I_3$ (`default_rng(11)`).
+- **Yêu cầu:** Tính $\nabla_X h(X) = (A + A^T)X + \det(X)(X^{-1})^T$ bằng `grad_trace_XTAX` và `grad_det`.
+- **Đáp án & Oracle đối chiếu:** Sai phân trung tâm `numerical_gradient` trên vector duỗi `X.ravel()` (`rtol < 1e-5`).
 
-### Bài 3.2 (Ứng dụng ML): `[Gradient & Hessian của hàm mất mát Ridge L(w) = ||Xw - y||^2 + lam||w||^2, kiểm tra xác định dương bằng Ch2; hoặc Logistic/Softmax]`
-- **Dữ liệu đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[numerical_gradient / numerical_hessian]`
+### Bài 3.2 (Ứng dụng ML): Gradient & Hessian của Ridge loss và Gradient Logistic loss
+- **Dữ liệu đầu vào cụ thể:** $X \in \mathbb{R}^{25 \times 4}$, $y_{\text{reg}}, y_{\text{bin}}$, `default_rng(42)`, hệ số chính quy hóa $\lambda = 0.5$.
+- **Yêu cầu:** Tính `grad_ridge_loss`, `hess_ridge_loss` (xác nhận xác định dương bằng `mlmath.ch2.is_positive_definite_sylvester`), và `grad_logistic_loss`.
+- **Đáp án & Oracle đối chiếu:** `numerical_gradient` với sai số tương đối $< 10^{-6}$.
