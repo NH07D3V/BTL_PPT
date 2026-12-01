@@ -115,7 +115,6 @@ def test_determinants_row_swap_and_singular():
     assert np.isclose(det_triangular(A_sing), 0.0)
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")
 def test_inverse_near_singular_condition_error():
     eps = 1e-6
     A = np.array([[1.0, 1.0], [1.0, 1.0 + eps]])
@@ -124,7 +123,6 @@ def test_inverse_near_singular_condition_error():
     assert err < 1e-4
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt matrix_rank")
 def test_matrix_rank_3x5():
     A = np.array(
         [
@@ -134,40 +132,41 @@ def test_matrix_rank_3x5():
         ]
     )
     assert matrix_rank(A) == np.linalg.matrix_rank(A)
+    assert matrix_rank(np.zeros((3, 4))) == 0
 
 
 # --- Mẫu test từ mục 9.5 của đề bài ---
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")
-@pytest.mark.parametrize("n", [2, 3, 5])
+@pytest.mark.parametrize("n", [1, 2, 3, 5])
 def test_inverse_random(n):
     rng = np.random.default_rng(0)
     A = rng.normal(size=(n, n))
     assert np.allclose(A @ inverse_gj(A), np.eye(n), atol=1e-8)
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj và inverse_adj")
 def test_inverse_known():
     A = np.array([[1, 2, -1], [1, 2, 1], [2, 3, 0]], dtype=float)
     assert np.isclose(np.linalg.det(A), 2.0)
     assert np.allclose(inverse_gj(A), np.linalg.inv(A))
     assert np.allclose(inverse_adj(A), np.linalg.inv(A))
+    assert np.allclose(inverse_adj([[4.0]]), [[0.25]])
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")
 def test_needs_row_swap():
     A = np.array([[0.0, 1.0], [1.0, 0.0]])
     assert np.allclose(inverse_gj(A), A)
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")
 def test_singular_raises():
     A = np.array([[1.0, 2.0], [2.0, 4.0]])
     with pytest.raises(ValueError):
         inverse_gj(A)
+    with pytest.raises(ValueError):
+        inverse_adj(A)
+    with pytest.raises(ValueError):
+        inverse_gj([[0.0]])
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt solve_linear_gj")
 def test_solve_linear_cases():
     A_unique = np.array([[2.0, 1.0], [1.0, -1.0]])
     b_unique = np.array([5.0, 1.0])
@@ -177,4 +176,12 @@ def test_solve_linear_cases():
 
     A_inconsistent = np.array([[1.0, 1.0], [1.0, 1.0]])
     b_inconsistent = np.array([2.0, 3.0])
-    assert solve_linear_gj(A_inconsistent, b_inconsistent)["status"] == "inconsistent"
+    res_inc = solve_linear_gj(A_inconsistent, b_inconsistent)
+    assert res_inc["status"] == "inconsistent"
+    assert res_inc["solution"] is None
+
+    A_inf = np.array([[1.0, 2.0, -1.0], [2.0, 4.0, -2.0]])
+    b_inf = np.array([3.0, 6.0])
+    res_inf = solve_linear_gj(A_inf, b_inf)
+    assert res_inf["status"] == "infinite"
+    assert np.allclose(A_inf @ res_inf["solution"], b_inf)

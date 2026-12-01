@@ -11,7 +11,12 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from mlmath.utils import as_float_array, as_numeric_array, validate_square_matrix
+from mlmath.utils import (
+    as_float_array,
+    as_numeric_array,
+    validate_square_matrix,
+    validate_vector,
+)
 
 
 def mat_transpose(A: ArrayLike) -> NDArray[Any]:
@@ -347,40 +352,156 @@ def det_triangular(A: ArrayLike, tol: float = 1e-12) -> float:
 
 
 def rref(A: ArrayLike, tol: float = 1e-12) -> tuple[NDArray[np.float64], list[int]]:
-    """Đưa ma trận về dạng bậc thang rút gọn (RREF) bằng Gauss-Jordan có chọn pivot.
+    """Đưa ma trận về dạng bậc thang rút gọn (RREF) bằng Gauss-Jordan có partial pivoting.
+
+    Args:
+        A: Ma trận thực shape (m, n).
+        tol: Ngưỡng kiểm tra pivot bằng 0 (tol >= 0).
 
     Returns:
-        (R, pivot_cols): Ma trận bậc thang rút gọn R và danh sách chỉ số cột pivot.
+        (R, pivot_cols): Ma trận RREF shape (m, n) và danh sách chỉ số cột pivot.
+
+    Raises:
+        ValueError: Nếu A không hợp lệ hoặc tol < 0.
+
+    Complexity:
+        Time: O(m * n * min(m, n)), Space: O(m * n).
     """
-    raise NotImplementedError("TODO (Ch1): Cài đặt rref.")
+    if tol < 0:
+        raise ValueError(f"Ngưỡng tol phải >= 0, nhận được: {tol}.")
+
+    R = as_float_array(A, ndim=2, name="A")
+    rows, cols = R.shape
+    pivot_cols: list[int] = []
+    pivot_row = 0
+
+    for col in range(cols):
+        if pivot_row >= rows:
+            break
+
+        best_row = pivot_row
+        max_abs = abs(R[pivot_row, col])
+        for r in range(pivot_row + 1, rows):
+            cand = abs(R[r, col])
+            if cand > max_abs:
+                max_abs = cand
+                best_row = r
+
+        if max_abs <= tol:
+            continue
+
+        if best_row != pivot_row:
+            R[[pivot_row, best_row]] = R[[best_row, pivot_row]]
+
+        pivot_val = float(R[pivot_row, col])
+        R[pivot_row, col:] = R[pivot_row, col:] / pivot_val
+        R[pivot_row, col] = 1.0
+
+        for r in range(rows):
+            if r != pivot_row and abs(R[r, col]) > tol:
+                factor = float(R[r, col])
+                R[r, col:] = R[r, col:] - factor * R[pivot_row, col:]
+                R[r, col] = 0.0
+
+        pivot_cols.append(col)
+        pivot_row += 1
+
+    return R, pivot_cols
 
 
 def matrix_rank(A: ArrayLike, tol: float = 1e-12) -> int:
-    """Tính hạng của ma trận bằng biến đổi sơ cấp về dạng bậc thang."""
-    raise NotImplementedError("TODO (Ch1): Cài đặt matrix_rank.")
+    """Tính hạng của ma trận bằng biến đổi sơ cấp về dạng bậc thang rút gọn.
+
+    Args:
+        A: Ma trận thực shape (m, n).
+        tol: Ngưỡng kiểm tra pivot bằng 0.
+
+    Returns:
+        Số nguyên hạng của ma trận.
+
+    Complexity:
+        Time: O(m * n * min(m, n)), Space: O(m * n).
+    """
+    _, pivot_cols = rref(A, tol=tol)
+    return len(pivot_cols)
 
 
 def inverse_gj(A: ArrayLike, tol: float = 1e-12) -> NDArray[np.float64]:
-    """Tìm ma trận nghịch đảo bằng Gauss-Jordan trên (A | I) có chọn partial pivoting.
+    """Tìm ma trận nghịch đảo bằng Gauss-Jordan trên (A | I) có partial pivoting.
+
+    Args:
+        A: Ma trận vuông thực shape (n, n).
+        tol: Ngưỡng kiểm tra ma trận suy biến.
+
+    Returns:
+        Ma trận nghịch đảo A^{-1} shape (n, n).
 
     Raises:
         ValueError: Nếu A không vuông hoặc ma trận suy biến (không khả nghịch).
+
+    Complexity:
+        Time: O(n^3), Space: O(n^2).
     """
-    raise NotImplementedError("TODO (Ch1): Cài đặt inverse_gj.")
+    mat = validate_square_matrix(A, name="A")
+    n = mat.shape[0]
+    aug = np.hstack([mat, np.eye(n, dtype=np.float64)])
+    R, pivot_cols = rref(aug, tol=tol)
+    if pivot_cols != list(range(n)):
+        raise ValueError("Ma trận suy biến, không khả nghịch.")
+    return np.array(R[:, n:], dtype=np.float64, copy=True)
 
 
 def adjugate(A: ArrayLike) -> NDArray[np.float64]:
-    """Tính ma trận phụ hợp adj(A) = C^T (chuyển vị của ma trận phần phụ đại số)."""
-    raise NotImplementedError("TODO (Ch1): Cài đặt adjugate.")
+    """Tính ma trận phụ hợp adj(A) = C^T (chuyển vị ma trận phần bù đại số).
+
+    Args:
+        A: Ma trận vuông thực shape (n, n).
+
+    Returns:
+        Ma trận phụ hợp shape (n, n).
+
+    Complexity:
+        Time: O(n^5) khi dùng `det_triangular`, Space: O(n^2).
+    """
+    mat = validate_square_matrix(A, name="A")
+    n = mat.shape[0]
+    if n == 1:
+        return np.array([[1.0]], dtype=np.float64)
+
+    cofactor = np.zeros((n, n), dtype=np.float64)
+    for i in range(n):
+        rows = [r for r in range(n) if r != i]
+        for j in range(n):
+            cols = [c for c in range(n) if c != j]
+            minor = mat[np.ix_(rows, cols)]
+            sign = 1.0 if (i + j) % 2 == 0 else -1.0
+            cofactor[i, j] = sign * det_triangular(minor)
+    return np.asarray(mat_transpose(cofactor), dtype=np.float64)
 
 
 def inverse_adj(A: ArrayLike, tol: float = 1e-12) -> NDArray[np.float64]:
     """Tìm ma trận nghịch đảo theo công thức A^{-1} = adj(A) / det(A).
 
+    Args:
+        A: Ma trận vuông thực shape (n, n).
+        tol: Ngưỡng kiểm tra |det(A)| <= tol.
+
+    Returns:
+        Ma trận nghịch đảo A^{-1} shape (n, n).
+
     Raises:
-        ValueError: Nếu det(A) xấp xỉ 0 (|det(A)| <= tol).
+        ValueError: Nếu A không vuông hoặc |det(A)| <= tol (không khả nghịch).
+
+    Complexity:
+        Time: O(n^5), Space: O(n^2).
     """
-    raise NotImplementedError("TODO (Ch1): Cài đặt inverse_adj.")
+    if tol < 0:
+        raise ValueError(f"Ngưỡng tol phải >= 0, nhận được: {tol}.")
+    mat = validate_square_matrix(A, name="A")
+    det_a = det_triangular(mat, tol=tol)
+    if abs(det_a) <= tol:
+        raise ValueError("Ma trận suy biến, không khả nghịch.")
+    return adjugate(mat) / det_a
 
 
 def solve_linear_gj(
@@ -388,12 +509,60 @@ def solve_linear_gj(
     b: ArrayLike,
     tol: float = 1e-12,
 ) -> dict[str, Any]:
-    """Giải hệ phương trình tuyến tính Ax = b bằng Gauss-Jordan trên ma trận mở rộng (A | b).
+    """Giải hệ phương trình tuyến tính Ax = b bằng RREF trên ma trận mở rộng (A | b).
+
+    Args:
+        A: Ma trận hệ số shape (m, n).
+        b: Vector vế phải shape (m,).
+        tol: Ngưỡng kiểm tra pivot bằng 0.
 
     Returns:
-        Dict mô tả trạng thái nghiệm:
-            - `status`: `"unique"` | `"infinite"` | `"inconsistent"`
-            - `solution`: nghiệm riêng / duy nhất dạng shape (n,) nếu có, ngược lại `None`
-            - `rank_A`, `rank_Ab`
+        Dict gồm `status` (`"unique"` | `"infinite"` | `"inconsistent"`),
+        `solution` (nghiệm shape `(n,)` nếu có, ngược lại `None`), `rank_A`, `rank_Ab`.
+
+    Raises:
+        ValueError: Nếu số hàng của A khác kích thước của b.
+
+    Complexity:
+        Time: O(m * n * min(m, n)), Space: O(m * n).
     """
-    raise NotImplementedError("TODO (Ch1): Cài đặt solve_linear_gj.")
+    mat_a = as_float_array(A, ndim=2, name="A")
+    vec_b = validate_vector(b, name="b")
+    m, n = mat_a.shape
+    if vec_b.shape[0] != m:
+        raise ValueError(
+            f"Số hàng của A ({m}) phải bằng kích thước của b ({vec_b.shape[0]})."
+        )
+
+    aug = np.hstack([mat_a, vec_b.reshape(m, 1)])
+    R, pivot_cols_ab = rref(aug, tol=tol)
+    rank_ab = len(pivot_cols_ab)
+    pivot_cols_a = [c for c in pivot_cols_ab if c < n]
+    rank_a = len(pivot_cols_a)
+
+    if n in pivot_cols_ab:
+        return {
+            "status": "inconsistent",
+            "solution": None,
+            "rank_A": rank_a,
+            "rank_Ab": rank_ab,
+        }
+
+    if rank_a == n:
+        solution = np.array(R[:n, n], dtype=np.float64, copy=True)
+        return {
+            "status": "unique",
+            "solution": solution,
+            "rank_A": rank_a,
+            "rank_Ab": rank_ab,
+        }
+
+    solution = np.zeros(n, dtype=np.float64)
+    for row_idx, col_idx in enumerate(pivot_cols_a):
+        solution[col_idx] = R[row_idx, n]
+    return {
+        "status": "infinite",
+        "solution": solution,
+        "rank_A": rank_a,
+        "rank_Ab": rank_ab,
+    }

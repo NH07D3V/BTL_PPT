@@ -7,14 +7,14 @@
 | Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
-| Chương 1 | 2 | 2 | 0 | 0 | 0 | Cụm 1 & 2 (`classify`, `det_*`): pass 13/13 test |
+| Chương 1 | 3 | 3 | 0 | 0 | 0 | Cụm 1–3 (`src/mlmath/ch1.py`): pass 23/23 test |
 | Chương 2 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **3** | **3** | **0** | **0** | **0** | |
+| **Tổng cộng** | **4** | **4** | **0** | **0** | **0** | |
 
 ---
 
@@ -75,3 +75,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch1.py`).
 - **Bài học rút ra (Bước 9):** Khác biệt $O(n!)$ và $O(n^3)$ lộ rõ ngay ở $n=8$ (gấp hơn 560 lần); luôn cần partial pivoting và theo dõi số lần đổi hàng.
+
+### [Ch1-03] Cụm 3 Chương 1 — Hạng, RREF, Nghịch đảo & Giải hệ (`rref`, `matrix_rank`, `inverse_gj`, `adjugate`, `inverse_adj`, `solve_linear_gj`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt 6 hàm cuối Spec 1.4 trong `src/mlmath/ch1.py`, tái sử dụng `rref` và `det_triangular`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch1_linear_algebra/spec.md` (Spec 1.4)... Cài đặt `rref`, `matrix_rank`, `inverse_gj`, `adjugate`, `inverse_adj`, `solve_linear_gj` (hỗ trợ 3 trạng thái nghiệm), không dùng `np.linalg.*` hay `@`..."
+- **Kết quả AI:** Cài `rref` làm lõi khử Gauss–Jordan có partial pivoting, từ đó tái sử dụng trực tiếp cho `matrix_rank`, `inverse_gj` trên `(A | I)`, và `solve_linear_gj` trên `(A | b)`; `adjugate` xử lý riêng `n = 1` và dùng `det_triangular` cho phần bù đại số.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Khi gọi `rref` trên ma trận mở rộng `(A | I)`, nếu $A$ khả nghịch thì mọi cột `0..n-1` đều phải có pivot (tức `pivot_cols == [0, 1, ..., n-1]`); nếu có cột của $A$ không có pivot thì ma trận suy biến. Tương tự với `(A | b)`, nếu cột `n` (cột `b`) nằm trong `pivot_cols` tức xuất hiện hàng `[0 ... 0 | 1]` $\implies$ hệ vô nghiệm.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch1.py -v` → **23/23 test PASSED** (`0` skipped), sai số $\|A A^{-1} - I\|_2 = 0.0$ trên ma trận $3\times 3$ bài giảng, khớp `np.linalg.inv`, `np.linalg.matrix_rank`, `np.linalg.solve` và bắt đúng `ValueError` khi suy biến → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch1.py`).
+- **Bài học rút ra (Bước 9):** Thiết kế `rref` chuẩn với partial pivoting giúp dùng chung cho cả hạng, nghịch đảo và giải hệ tuyến tính mà không lặp mã khử Gauss–Jordan.
