@@ -12,9 +12,9 @@
 | Chương 3 | 2 | 2 | 0 | 0 | 0 | Hoàn tất Ch3: 8/8 core + 4/4 exercises pass, sai phân trung tâm tối ưu `1.23e-10` ở $\delta=10^{-5}$ |
 | Chương 4 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch4: 5/5 core + 4/4 exercises pass (1 lỗi test Monte Carlo biến cố hiếm ở N=100k, tăng N=500k đạt `9.38e-4`) |
 | Chương 5 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch5: 9/9 core + 4/4 exercises pass (1 lỗi test `BFGS` mặc định `gtol=1e-5` dừng sớm hơn Newton giải tích) |
-| Chương 6 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 6 | 2 | 0 | 0 | 1 | 1 | Hoàn tất Ch6: 6/6 core + 4/4 exercises pass (1 lỗi nhầm `solve_linear_gj` trả `dict` ở OLS, 1 lỗi thiếu import ở hàm vẽ) |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **15** | **12** | **0** | **3** | **1** | |
+| **Tổng cộng** | **17** | **11** | **0** | **4** | **2** | |
 
 ---
 
@@ -220,3 +220,28 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Oracle `BFGS` không được cấp `gtol` chặt tương xứng với `newton_method(tol=1e-8)`, dẫn đến dừng sớm tại gradient `5.17e-6`. Đồng thời bổ sung thêm đường `GD decay` vào `plot_ch5_gd_contours` để khớp hoàn toàn bảng thực nghiệm.
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch5_optimization/`).
 - **Bài học rút ra (Bước 9):** Khi đối chiếu với solver xấp xỉ ngoài làm oracle, cần đặt dung sai hội tụ của oracle nhỏ hơn ít nhất 1–2 bậc so với dung sai assertion.
+
+
+### [Ch6-01] Lõi Chương 6 — Đặc trưng mẫu, KTC, OLS, MLE/MAP & GaussianClassifier (`src/mlmath/ch6.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt đầy đủ `src/mlmath/ch6.py` (không dùng `np.var`, `np.cov`, `np.polyfit`, `np.linalg.*`, `scipy.stats.*.fit`, `sklearn`, hay `@`), tái sử dụng `mlmath.ch1` và kiểm chứng với `tests/test_ch6.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch6_estimation/spec.md`. Cài đặt đặc trưng mẫu (1D, bảng tần số, vector/hiệp phương sai), khoảng tin cậy hai phía & một phía (Z, Student-t, tỷ lệ, Chi-square), hồi quy OLS đơn/đa biến/đa thức, MLE 1D & nhiều chiều, `map_beta_bernoulli` và `GaussianGenerativeClassifier`."
+- **Kết quả AI:** Dùng `scipy.special` (`ndtri`, `stdtrit`, `gammaincinv`) cho phân vị chuẩn/Student-t/$\chi^2$ thay vì gọi `scipy.stats`, dùng `mlmath.ch1` (`mat_transpose`, `mat_mul`, `solve_linear_gj`, `det_triangular`, `inverse_gj`) cho OLS và phân loại sinh Gaussian.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Với `ci_variance`, pivot $\frac{(n-1)S'^2}{\sigma^2} \sim \chi^2_{n-1}$ có mẫu số ở dưới phân vị nên cận dưới của $\sigma^2$ chia cho phân vị trên $\chi^2_{1-\alpha/2}$, cận trên chia cho $\chi^2_{\alpha/2}$; trong `GaussianGenerativeClassifier`, dùng `det_triangular` và `inverse_gj` trên $\hat{\Sigma}_k + \epsilon I$ rồi chuẩn hóa log-sum-exp.
+- **Kiểm chứng (Bước 6 – Gate 3):** Lần chạy đầu `test_ols_matches_lstsq_polyfit_and_ch3_gradient` báo **FAIL** (`TypeError: unsupported operand type(s) for -: 'dict' and 'float'`); sau khi sửa trích `res["solution"]`, chạy lại `.\.venv\Scripts\pytest.exe tests/test_ch6.py -v` → **6/6 test PASSED** (gồm mô phỏng 10,000 lần lặp Student-t đạt độ phủ `[0.94, 0.96]`, đối chiếu `grad_least_squares == 0`, `ch5.gradient_descent` và `sklearn.QDA`) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Do quên rằng `mlmath.ch1.solve_linear_gj` trả về từ điển `{'status', 'solution', ...}` chứ không phải trực tiếp `ndarray`; đã thêm bước kiểm tra `status == "unique"` và ép kiểu `solution`.
+- **Kết quả cuối & Commit:** Đạt (commit `40736e8`).
+- **Bài học rút ra (Bước 9):** Khi tái sử dụng hàm từ chương trước, cần xác nhận rõ cấu trúc `dict` vs `ndarray` của giá trị trả về.
+
+### [Ch6-02] Đề mẫu 365 hộ, Độ phủ 10,000 mẫu, Phân loại Bayes & Đồ thị MAP/CI (`exercises.py`, `visualizations.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Giải 4 đề mẫu bài giảng (bảng 365 hộ, OLS đơn, đối chiếu MLE với `ch5.gradient_descent`, MAP Beta–Bernoulli), 2 bài tự đặt (độ chệch $S^2$, độ phủ 10,000 mẫu, `GaussianGenerativeClassifier`), vẽ `plot_ch6_map_vs_mle_and_ci_coverage` và hoàn thiện hồ sơ Chương 6.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch6_estimation/spec.md`. Hoàn thiện `chapters/ch6_estimation/src/exercises.py`, `tests/test_ch6_exercises.py`, vẽ `plot_ch6_map_vs_mle_and_ci_coverage` trong `notebooks/visualizations.py`, bảng thực nghiệm độ chệch/độ phủ/MAP và phản biện Chương 6."
+- **Kết quả AI:** Hoàn thiện đủ 4 đề mẫu, 2 bài tự đặt và xuất đồ thị `docs/ch6_map_mle_ci.png`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Thực nghiệm `5,000` mẫu $n=10$ ($\sigma^2=4$) cho $\overline{S^2} = 3.6177 \approx 0.9 \cdot 4 = 3.6$ còn $\overline{S'^2} = 4.0197 \approx 4.0$; mô phỏng `10,000` lần lặp cho độ phủ `95.14%` (Student-t), `95.18%` (Z), `95.19%` ($\chi^2$); MAP Beta(2,8) khởi đầu bị kéo về `0.50` ở $n=10$ nhưng tiến sát `0.7490` gần MLE `0.7500` ở $n=5000$.
+- **Kiểm chứng (Bước 6 – Gate 3):** Lần chạy đầu `test_plot_ch6_generates_png` gặp `NameError` (`matplotlib` / `np` chưa import trong phạm vi hàm vẽ); sau khi bổ sung import cục bộ đúng chuẩn, chạy lại `.\.venv\Scripts\pytest.exe chapters/ch6_estimation/tests/test_ch6_exercises.py -v` → **4/4 test PASSED** → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Do viết hàm mới ở cuối `notebooks/visualizations.py` nơi mỗi hàm dùng lazy import độc lập, AI bỏ sót `import matplotlib` và `import numpy as np` trong thân `plot_ch6_map_vs_mle_and_ci_coverage` (và lúc sửa lần 1 còn làm lặp `import matplotlib` ở các hàm phía trên — đã dọn sạch).
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch6_estimation/`).
+- **Bài học rút ra (Bước 9):** Kiểm tra `edit_file` khi target xuất hiện nhiều lần trong file và chạy test toàn bộ ngay sau khi chỉnh sửa hàm vẽ.

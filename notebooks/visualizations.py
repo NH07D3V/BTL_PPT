@@ -261,6 +261,66 @@ def plot_ch5_gd_contours(
     plt.close(fig)
 
 
-def plot_ch6_map_vs_mle_and_ci_coverage() -> None:
+def plot_ch6_map_vs_mle_and_ci_coverage(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
     """Ch6: Minh họa MAP tiến về MLE khi n tăng và tỷ lệ phủ khoảng tin cậy sau 10,000 lần lặp."""
-    raise NotImplementedError("TODO (Ch6): Vẽ đường hội tụ theta_MAP vs theta_MLE.")
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from mlmath.ch6 import ci_mean_unknown_var, map_beta_bernoulli, mle_binomial
+
+    ns = np.array([4, 8, 16, 32, 64, 128, 256, 512, 1024, 2500, 5000])
+    p_true = 0.75
+    mle_vals = []
+    map_sym = []
+    map_skew = []
+    for n in ns:
+        m = int(round(p_true * int(n)))
+        mle_vals.append(mle_binomial(m, int(n)))
+        map_sym.append(map_beta_bernoulli(m, int(n), alpha=5.0, beta=5.0))
+        map_skew.append(map_beta_bernoulli(m, int(n), alpha=2.0, beta=8.0))
+
+    # Mô phỏng tỷ lệ phủ lũy tiến sau 10,000 lần lặp Student-t 95%
+    rng = np.random.default_rng(2026)
+    n_trials = 10_000
+    true_mu = 3.0
+    hits = np.zeros(n_trials, dtype=np.float64)
+    for i in range(n_trials):
+        sample = rng.normal(loc=true_mu, scale=2.0, size=20)
+        lo, hi = ci_mean_unknown_var(sample, confidence=0.95, alternative="two-sided")
+        if lo <= true_mu <= hi:
+            hits[i] = 1.0
+    running_cov = np.cumsum(hits) / np.arange(1, n_trials + 1, dtype=np.float64)
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+    axes[0].semilogx(ns, mle_vals, "k--", linewidth=1.8, label="MLE (m/n ≈ 0.75)")
+    axes[0].semilogx(ns, map_sym, "o-", label="MAP Beta(5, 5)")
+    axes[0].semilogx(ns, map_skew, "s-", label="MAP Beta(2, 8)")
+    axes[0].set_title("Hội tụ MAP về MLE khi n tăng")
+    axes[0].set_xlabel("Cỡ mẫu n (log scale)")
+    axes[0].set_ylabel("Ước lượng tham số theta")
+    axes[0].set_ylim(0.15, 0.85)
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend()
+
+    trials_idx = np.arange(50, n_trials + 1)
+    axes[1].plot(trials_idx, running_cov[49:], color="tab:blue", label=f"Độ phủ tích lũy ({running_cov[-1]:.4f})")
+    axes[1].axhline(0.95, color="red", linestyle="--", label="Mức tin cậy lý thuyết 0.95")
+    axes[1].set_title("Tỷ lệ phủ KTC Student-t 95% (10,000 lần lặp)")
+    axes[1].set_xlabel("Số lần lặp mô phỏng")
+    axes[1].set_ylabel("Tỷ lệ phủ")
+    axes[1].set_ylim(0.91, 0.98)
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend()
+
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)

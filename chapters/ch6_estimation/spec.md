@@ -36,10 +36,12 @@
 
 ## 3. Hai bài tập tự đặt
 
-### Bài 6.1 (Cơ bản): `[Khoảng tin cậy 1 phía & 2 phía + mô phỏng độ phủ 10,000 mẫu]`
-- **Đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `scipy.stats`
+### Bài 6.1 (Cơ bản): Độ chệch $S^2$ vs $S'^2$ & Mô phỏng độ phủ khoảng tin cậy 10,000 mẫu
+- **Đầu vào cụ thể:**
+  - Thí nghiệm 1 (độ chệch): $5\,000$ mẫu $\mathcal{N}(5, \sigma^2=4)$ kích thước $n=10$ (`seed=42`).
+  - Thí nghiệm 2 (độ phủ 95%): $10\,000$ mẫu $\mathcal{N}(\mu=3, \sigma=2)$ kích thước $n=20$ (`seed=2026`), kiểm tra 4 khoảng tin cậy (`ci_mean_known_var`, `ci_mean_unknown_var` hai phía và một phía `greater`, `ci_variance`).
+- **Đáp án & Oracle đối chiếu:** Kỳ vọng lý thuyết $\mathbb{E}[S^2] = 3.6$ (thực nghiệm `3.6177`), $\mathbb{E}[S'^2] = 4.0$ (thực nghiệm `4.0197`); tỷ lệ phủ thực nghiệm cả 4 khoảng nằm trong `[0.94, 0.96]` (`0.9518`, `0.9514`, `0.9519`, `0.9509`) và khớp `scipy.stats`.
 
-### Bài 6.2 (Ứng dụng ML): `[GaussianGenerativeClassifier: ước lượng mu_k, Lambda_k bằng MLE theo lớp rồi phân loại Bayes (nối Ch4 & Ch6); hoặc MLE vs MAP liên hệ Ridge]`
-- **Dữ liệu đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `sklearn.discriminant_analysis.QuadraticDiscriminantAnalysis` / `sklearn.linear_model.Ridge`
+### Bài 6.2 (Ứng dụng ML): GaussianGenerativeClassifier (MLE theo lớp + quy tắc Bayes Ch4)
+- **Dữ liệu đầu vào cụ thể:** Bộ dữ liệu 2D gồm 3 phân cụm Gaussian (`n=240`, 80 mẫu/lớp, chia `180 train / 60 test`, `seed=42`) tại các tâm `(-2.2, -1.5)`, `(2.0, -1.0)`, `(0.0, 2.3)`. Huấn luyện `GaussianGenerativeClassifier(reg_param=1e-6)` ước lượng $(\pi_k, \mu_k, \Sigma_k)$ theo MLE và tính `log_det`, `inv_cov` bằng `mlmath.ch1` (`det_triangular`, `inverse_gj`).
+- **Đáp án & Oracle đối chiếu:** Độ chính xác `train = 99.44%`, `test = 98.33%`, đối chiếu ngang bằng `sklearn.discriminant_analysis.QuadraticDiscriminantAnalysis` (sai khác $\le 3\%$).

@@ -1,10 +1,51 @@
 # Phân tích & Phản biện — Chương 6 (Đặc trưng mẫu & Phương pháp ước lượng)
 
 ## 1. Kết quả thực nghiệm
-- **Kiểm chứng độ chệch $S^2$ vs không chệch $S'^2$** và **tỷ lệ phủ khoảng tin cậy ($\ge 10\,000$ lần lặp)**.
-- **So sánh MLE và MAP** khi $n$ nhỏ vs $n$ lớn.
+
+### A. Kiểm chứng độ chệch $S^2$ vs không chệch $S'^2$ (5,000 mẫu, $n=10$, $\sigma^2 = 4.0$)
+- **Lý thuyết:** $\mathbb{E}[S^2] = \frac{n-1}{n}\sigma^2 = \frac{9}{10}\times 4.0 = 3.6000$, còn $\mathbb{E}[S'^2] = 4.0000$.
+- **Thực nghiệm (`self_posed_basic_ci_coverage`):**
+  - Trung bình $\overline{S^2}$ (chia $n$): **`3.6177`** (lệch $+0.0177$ so với `3.6000`).
+  - Trung bình $\overline{S'^2}$ (chia $n-1$): **`4.0197`** (lệch $+0.0197$ so với `4.0000`).
+
+### B. Tỷ lệ phủ khoảng tin cậy mức 95% qua 10,000 lần lặp ($n=20$, $\mu=3.0, \sigma^2=4.0$)
+Đồ thị tích lũy lưu tại `docs/ch6_map_mle_ci.png` (bên phải):
+- `ci_mean_known_var` (Z chuẩn, 2 phía): **`95.18%`** (`0.9518`)
+- `ci_mean_unknown_var` (Student-t, 2 phía): **`95.14%`** (`0.9514`)
+- `ci_variance` ($\chi^2_{19}$, 2 phía): **`95.19%`** (`0.9519`)
+- `ci_mean_unknown_var` (Student-t, 1 phía `greater`): **`95.09%`** (`0.9509`)
+Tất cả đều hội tụ sát mức tin cậy lý thuyết `0.95`.
+
+### C. Hội tụ MAP về MLE khi $n$ tăng (`lecture_sample_4_map_beta_bernoulli`, $p=0.75$)
+Đồ thị lưu tại `docs/ch6_map_mle_ci.png` (bên trái):
+
+| Cỡ mẫu $n$ | $m$ | MLE ($m/n$) | MAP Beta$(5, 5)$ | MAP Beta$(2, 8)$ | MAP Uniform$(1, 1)$ |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 8 | `0.8000` | `0.6667` | `0.5000` | `0.8000` |
+| 50 | 38 | `0.7600` | `0.7241` | `0.6724` | `0.7600` |
+| 200 | 150 | `0.7500` | `0.7404` | `0.7260` | `0.7500` |
+| 1,000 | 750 | `0.7500` | `0.7480` | `0.7450` | `0.7500` |
+| 5,000 | 3,750 | `0.7500` | `0.7496` | `0.7490` | `0.7500` |
+
+### D. Đề mẫu & Ứng dụng ML
+- **365 hộ gia đình:** $\bar{x} = 21.4795$, $S^2 = 25.6468$ ($\sigma = 5.0643$), $S'^2 = 25.7173$ ($s = 5.0712$), KTC 95% cho $\mu$: `(20.9575, 22.0014)`, KTC 95% cho $\sigma^2$: `(22.3548, 29.9042)`.
+- **OLS đơn (6 điểm):** $\hat{y} = 0.0800 + 1.9771 x$.
+- **MLE Suite (công thức đóng vs Ch5 GD cực tiểu hóa NLL):** Chuẩn `(4.546298, 1.918641)`, Nhị thức `0.700000`, Poisson `3.250000`, Mũ `1.835686` (khớp nhau tới `1e-5`–`1e-9`).
+- **GaussianGenerativeClassifier (3 lớp 2D, 180 train / 60 test):** `Train Acc = 99.44%`, `Test Acc = 98.33%`, tương đương `QuadraticDiscriminantAnalysis` của `scikit-learn`.
+
+---
 
 ## 2. Trả lời các câu hỏi phản biện Chương 6
+
 1. **Vì sao ước lượng MLE của phương sai phân phối chuẩn $\hat{\sigma}^2_{\text{MLE}} = \frac{1}{n}\sum (x_i - \bar{x})^2$ lại bị chệch?**
+   Khi chưa biết kỳ vọng thật $\mu$, ta buộc phải thay bằng trung bình mẫu $\bar{X}$ — đại lượng chính nó làm cực tiểu tổng bình phương sai lệch $\sum_{i=1}^n (X_i - c)^2$. Do đó $\sum (X_i - \bar{X})^2 = \sum (X_i - \mu)^2 - n(\bar{X} - \mu)^2$. Lấy kỳ vọng hai vế (với $\operatorname{Var}(\bar{X}) = \sigma^2 / n$):
+   $$\mathbb{E}\left[\sum_{i=1}^n (X_i - \bar{X})^2\right] = n\sigma^2 - n \cdot \frac{\sigma^2}{n} = (n - 1)\sigma^2.$$
+   Vì vậy khi chia cho $n$, $\mathbb{E}[S^2] = \frac{n-1}{n}\sigma^2 < \sigma^2$ (độ chệch âm $-\sigma^2/n$ vì mất 1 bậc tự do cho ước lượng $\bar{X}$). Thí nghiệm `5,000` lần lặp với $n=10$ xác nhận điều này (`3.6177` vs `3.6000`).
+
 2. **MAP khác MLE ở điểm nào, và khi nào hai ước lượng trùng nhau (ví dụ $\alpha = \beta = 1$ với Beta–Bernoulli)?**
+   - **MLE** cực đại hóa hàm hợp lý $P(D \mid \theta)$ hoàn toàn dựa trên dữ liệu quan sát.
+   - **MAP** cực đại hóa phân phối hậu nghiệm $P(\theta \mid D) \propto P(D \mid \theta) P(\theta)$, tức kết hợp thêm tiên nghiệm $P(\theta)$ đóng vai trò như một hạng tử chính quy hóa (chẳng hạn tiên nghiệm Gaussian cho $w$ dẫn thẳng tới Ridge Regression).
+   - Khi đặt tiên nghiệm đều (không thông tin) $\text{Beta}(1, 1)$ với $P(\theta) \equiv 1$ trên $[0, 1]$, công thức $\hat{\theta}_{\text{MAP}} = \frac{m + 1 - 1}{n + 1 + 1 - 2} = \frac{m}{n}$ trùng khít hoàn toàn với MLE. Ngoài ra, khi $n \to \infty$, đóng góp của dữ liệu ($O(n)$) áp đảo tiên nghiệm ($O(1)$) nên $\hat{\theta}_{\text{MAP}} \to \hat{\theta}_{\text{MLE}}$.
+
 3. **Tiên nghiệm liên hợp (conjugate prior) là gì và vì sao lại thuận tiện trong tính toán Bayes?**
+   Tiên nghiệm $P(\theta)$ được gọi là **liên hợp** với hàm hợp lý $P(D \mid \theta)$ nếu phân phối hậu nghiệm $P(\theta \mid D)$ vẫn thuộc **cùng một họ phân phối** với $P(\theta)$, chỉ thay đổi tham số siêu cấp (hyperparameters). Ví dụ: $\text{Beta}(\alpha, \beta)$ kết hợp với Bernoulli/Binomial$(m, n)$ cho ra ngay hậu nghiệm $\text{Beta}(\alpha + m, \beta + n - m)$. Nhờ đó ta không phải tính tích phân chuẩn hóa $P(D) = \int P(D\mid\theta)P(\theta)\,d\theta$ nhiều chiều phức tạp mà có công thức cập nhật đóng $O(1)$ (rất phù hợp học trực tuyến từng mini-batch).
