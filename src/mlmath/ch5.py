@@ -10,6 +10,12 @@ from typing import Any, Callable
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy.optimize import linprog
+
+from mlmath.ch1 import mat_mul, mat_transpose, solve_linear_gj
+from mlmath.ch2 import inner_product, orthogonal_diagonalize, vec_norm_2
+from mlmath.ch3 import numerical_hessian
+from mlmath.utils import as_float_array, validate_square_matrix, validate_vector
 
 ScalarFunc = Callable[[NDArray[np.float64]], float]
 GradFunc = Callable[[NDArray[np.float64]], NDArray[np.float64]]
@@ -25,7 +31,22 @@ def check_convexity_sampling(
     rng: np.random.Generator | None = None,
 ) -> bool:
     """Kiểm tra điều kiện hàm lồi bằng bất đẳng thức Jensen trên các cặp điểm ngẫu nhiên."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt check_convexity_sampling.")
+    if dim < 1 or n_pairs < 1 or bounds[1] <= bounds[0]:
+        raise ValueError("Tham số dim, bounds hoặc n_pairs không hợp lệ.")
+    gen = rng if rng is not None else np.random.default_rng(0)
+    lo, hi = float(bounds[0]), float(bounds[1])
+    xs = gen.uniform(lo, hi, size=(n_pairs, dim))
+    ys = gen.uniform(lo, hi, size=(n_pairs, dim))
+    thetas = gen.uniform(0.0, 1.0, size=n_pairs)
+
+    for i in range(n_pairs):
+        t = float(thetas[i])
+        mid = t * xs[i] + (1.0 - t) * ys[i]
+        lhs = float(f(mid))
+        rhs = t * float(f(xs[i])) + (1.0 - t) * float(f(ys[i]))
+        if lhs > rhs + tol:
+            return False
+    return True
 
 
 def check_convexity_hessian(
@@ -34,8 +55,21 @@ def check_convexity_hessian(
     delta: float = 1e-4,
     tol: float = -1e-7,
 ) -> dict[str, Any]:
-    """Kiểm tra tính lồi bằng Hessian tại nhiều điểm (dùng `mlmath.ch3.numerical_hessian` & `mlmath.ch2`)."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt check_convexity_hessian.")
+    """Kiểm tra tính lồi bằng Hessian tại nhiều điểm (dùng `ch3.numerical_hessian` & `ch2`)."""
+    pts = as_float_array(sample_points, ndim=2, name="sample_points")
+    min_eig = float("inf")
+    for pt in pts:
+        H = numerical_hessian(f, pt, delta=delta)
+        _, evals = orthogonal_diagonalize(H)
+        pt_min = float(np.min(evals))
+        if pt_min < min_eig:
+            min_eig = pt_min
+
+    return {
+        "is_convex": min_eig >= tol,
+        "is_strictly_convex": min_eig > abs(tol),
+        "min_eigenvalue": min_eig,
+    }
 
 
 def solve_lp(
@@ -44,10 +78,28 @@ def solve_lp(
     b_ub: ArrayLike | None = None,
     A_eq: ArrayLike | None = None,
     b_eq: ArrayLike | None = None,
-    bounds: list[tuple[float | None, float | None]] | None = None,
+    bounds: list[tuple[float | None, float | None]] | tuple[float | None, float | None] | None = None,
 ) -> dict[str, Any]:
-    """Giải bài toán quy hoạch tuyến tính (tối thiểu hóa c^T x) bằng `scipy.optimize.linprog` / CVXOPT."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt solve_lp.")
+    """Giải bài toán quy hoạch tuyến tính min c^T x bằng `scipy.optimize.linprog` (HiGHS)."""
+    vc = validate_vector(c, name="c")
+    lp_bounds = (0.0, None) if bounds is None else bounds
+    res = linprog(
+        vc,
+        A_ub=np.asarray(A_ub, dtype=np.float64) if A_ub is not None else None,
+        b_ub=np.asarray(b_ub, dtype=np.float64) if b_ub is not None else None,
+        A_eq=np.asarray(A_eq, dtype=np.float64) if A_eq is not None else None,
+        b_eq=np.asarray(b_eq, dtype=np.float64) if b_eq is not None else None,
+        bounds=lp_bounds,
+        method="highs",
+    )
+    if not res.success or res.x is None:
+        raise ValueError(f"Bài toán LP không có nghiệm tối ưu: {res.message}")
+    return {
+        "x": np.array(res.x, dtype=np.float64, copy=True),
+        "fun": float(res.fun),
+        "success": bool(res.success),
+        "message": str(res.message),
+    }
 
 
 def verify_lp_constraints(
@@ -57,9 +109,26 @@ def verify_lp_constraints(
     A_eq: ArrayLike | None = None,
     b_eq: ArrayLike | None = None,
     tol: float = 1e-7,
+    *,
+    nonneg: bool = True,
 ) -> bool:
-    """Kiểm tra nghiệm x thỏa mọi ràng buộc bất đẳng thức (A_ub x <= b_ub), đẳng thức (A_eq x = b_eq), x >= 0."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt verify_lp_constraints.")
+    """Kiểm tra nghiệm x thỏa mọi ràng buộc A_ub x <= b_ub, A_eq x = b_eq và x >= 0."""
+    vx = validate_vector(x, name="x")
+    if nonneg and np.any(vx < -tol):
+        return False
+    if A_ub is not None and b_ub is not None:
+        Aub = as_float_array(A_ub, ndim=2, name="A_ub")
+        bub = validate_vector(b_ub, name="b_ub")
+        lhs_ub = mat_mul(Aub, vx.reshape(-1, 1)).ravel()
+        if np.any(lhs_ub > bub + tol):
+            return False
+    if A_eq is not None and b_eq is not None:
+        Aeq = as_float_array(A_eq, ndim=2, name="A_eq")
+        beq = validate_vector(b_eq, name="b_eq")
+        lhs_eq = mat_mul(Aeq, vx.reshape(-1, 1)).ravel()
+        if np.any(np.abs(lhs_eq - beq) > tol):
+            return False
+    return True
 
 
 def gradient_descent(
@@ -76,12 +145,73 @@ def gradient_descent(
     max_iter: int = 1000,
     tol: float = 1e-6,
 ) -> dict[str, Any]:
-    """Thuật toán Gradient Descent (hỗ trợ constant/decaying step, backtracking line search, momentum).
+    """Thuật toán Gradient Descent (hỗ trợ constant/decaying step, backtracking line search, momentum)."""
+    if lr <= 0.0 or max_iter < 1 or tol <= 0.0:
+        raise ValueError("Tham số lr, max_iter, tol phải dương.")
+    if schedule not in {"constant", "decay"}:
+        raise ValueError("schedule phải là 'constant' hoặc 'decay'.")
+    if not (0.0 <= momentum < 1.0):
+        raise ValueError("momentum phải thuộc [0, 1).")
 
-    Returns:
-        Dict gồm `x_opt`, `f_opt`, `history_x`, `history_f`, `history_grad_norm`, `converged`, `n_iter`.
-    """
-    raise NotImplementedError("TODO (Ch5): Cài đặt gradient_descent.")
+    x = validate_vector(x0, name="x0")
+    v = np.zeros_like(x)
+    history_x: list[NDArray[np.float64]] = [x.copy()]
+    history_f: list[float] = [float(f(x.copy()))]
+    history_grad_norm: list[float] = []
+    converged = False
+    n_iter = 0
+
+    for step in range(max_iter):
+        g = validate_vector(grad_f(x.copy()), name="grad")
+        g_norm = vec_norm_2(g)
+        history_grad_norm.append(g_norm)
+        if g_norm <= tol:
+            converged = True
+            break
+
+        if backtracking:
+            eta = max(1.0, float(lr))
+            fx = history_f[-1]
+            g_sq = g_norm * g_norm
+            while eta > 1e-12:
+                cand = x - eta * g
+                if float(f(cand)) <= fx - alpha * eta * g_sq:
+                    break
+                eta *= beta
+        elif schedule == "decay":
+            eta = float(lr) / np.sqrt(float(step + 1))
+        else:
+            eta = float(lr)
+
+        if momentum > 0.0 and not backtracking:
+            v = momentum * v - eta * g
+            x_next = x + v
+        else:
+            x_next = x - eta * g
+
+        n_iter = step + 1
+        if not np.all(np.isfinite(x_next)) or float(np.max(np.abs(x_next))) > 1e12:
+            break
+
+        x = x_next
+        history_x.append(x.copy())
+        history_f.append(float(f(x.copy())))
+
+    if not converged and len(history_grad_norm) < len(history_x):
+        g_final = validate_vector(grad_f(x.copy()), name="grad")
+        g_norm_final = vec_norm_2(g_final)
+        history_grad_norm.append(g_norm_final)
+        converged = g_norm_final <= tol
+
+    return {
+        "x_opt": x,
+        "f_opt": history_f[-1],
+        "history_x": np.array(history_x, dtype=np.float64),
+        "history_f": np.array(history_f, dtype=np.float64),
+        "history_grad_norm": np.array(history_grad_norm, dtype=np.float64),
+        "converged": converged,
+        "n_iter": n_iter,
+    }
 
 
 def newton_method(
@@ -93,8 +223,48 @@ def newton_method(
     max_iter: int = 100,
     tol: float = 1e-8,
 ) -> dict[str, Any]:
-    """Phương pháp Newton x_{k+1} = x_k - H(x_k)^{-1} grad(x_k) (dùng giải hệ từ Ch1)."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt newton_method.")
+    """Phương pháp Newton x_{k+1} = x_k - H(x_k)^{-1} grad(x_k) dùng `solve_linear_gj` (Ch1)."""
+    x = validate_vector(x0, name="x0")
+    history_x: list[NDArray[np.float64]] = [x.copy()]
+    history_f: list[float] = [float(f(x.copy()))]
+    history_grad_norm: list[float] = []
+    converged = False
+    n_iter = 0
+
+    for step in range(max_iter):
+        g = validate_vector(grad_f(x.copy()), name="grad")
+        g_norm = vec_norm_2(g)
+        history_grad_norm.append(g_norm)
+        if g_norm <= tol:
+            converged = True
+            break
+
+        H = validate_square_matrix(hess_f(x.copy()), name="hess")
+        sol_info = solve_linear_gj(H, -g)
+        if sol_info["status"] != "unique" or sol_info["solution"] is None:
+            raise ValueError("Hessian suy biến trong bước Newton.")
+        direction = sol_info["solution"]
+
+        x = x + direction
+        n_iter = step + 1
+        history_x.append(x.copy())
+        history_f.append(float(f(x.copy())))
+
+    if not converged and len(history_grad_norm) < len(history_x):
+        g_final = validate_vector(grad_f(x.copy()), name="grad")
+        g_norm_final = vec_norm_2(g_final)
+        history_grad_norm.append(g_norm_final)
+        converged = g_norm_final <= tol
+
+    return {
+        "x_opt": x,
+        "f_opt": history_f[-1],
+        "history_x": np.array(history_x, dtype=np.float64),
+        "history_f": np.array(history_f, dtype=np.float64),
+        "history_grad_norm": np.array(history_grad_norm, dtype=np.float64),
+        "converged": converged,
+        "n_iter": n_iter,
+    }
 
 
 def lagrange_quadratic_equality(
@@ -103,8 +273,25 @@ def lagrange_quadratic_equality(
     A: ArrayLike,
     b: ArrayLike,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Giải bài toán tối ưu bậc hai có ràng buộc đẳng thức Ax = b bằng hệ KKT nhân tử Lagrange."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt lagrange_quadratic_equality.")
+    """Giải min 0.5 x^T Q x + c^T x s.t. A x = b bằng hệ KKT nhân tử Lagrange."""
+    mat_q = validate_square_matrix(Q, name="Q")
+    vc = validate_vector(c, name="c")
+    mat_a = as_float_array(A, ndim=2, name="A")
+    vb = validate_vector(b, name="b")
+    n = mat_q.shape[0]
+    m = mat_a.shape[0]
+    if vc.shape[0] != n or mat_a.shape[1] != n or vb.shape[0] != m:
+        raise ValueError("Kích thước Q, c, A, b không tương thích trong hệ KKT.")
+
+    top = np.hstack([mat_q, mat_transpose(mat_a)])
+    bottom = np.hstack([mat_a, np.zeros((m, m), dtype=np.float64)])
+    kkt = np.vstack([top, bottom])
+    rhs = np.concatenate([-vc, vb])
+    sol_info = solve_linear_gj(kkt, rhs)
+    if sol_info["status"] != "unique" or sol_info["solution"] is None:
+        raise ValueError("Hệ KKT suy biến, không tìm được nghiệm duy nhất.")
+    sol = sol_info["solution"]
+    return sol[:n], sol[n:]
 
 
 def nearest_point_polytope(
@@ -116,5 +303,79 @@ def nearest_point_polytope(
     max_iter: int = 1000,
     tol: float = 1e-6,
 ) -> dict[str, Any]:
-    """Tìm điểm gần x0 nhất trên đa diện lồi {x : Gx <= h} (QP bằng CVXOPT hoặc Projected GD / Frank-Wolfe)."""
-    raise NotImplementedError("TODO (Ch5): Cài đặt nearest_point_polytope.")
+    """Tìm điểm gần x0 nhất trên đa diện lồi {x : Gx <= h} bằng Dykstra Projection hoặc Frank-Wolfe."""
+    vx0 = validate_vector(x0, name="x0")
+    mat_g = as_float_array(G, ndim=2, name="G")
+    vh = validate_vector(h, name="h")
+    m, d = mat_g.shape
+    if vx0.shape[0] != d or vh.shape[0] != m:
+        raise ValueError("Kích thước x0, G, h không tương thích.")
+
+    if method == "frank_wolfe":
+        # Tìm một điểm chấp nhận được khởi đầu bằng solve_lp với bounds tự do (None, None)
+        free_bounds = [(None, None)] * d
+        init_res = solve_lp(np.zeros(d), A_ub=mat_g, b_ub=vh, bounds=free_bounds)
+        x = init_res["x"]
+        history_f: list[float] = [0.5 * vec_norm_2(x - vx0) ** 2]
+        converged = False
+        n_iter = 0
+        for step in range(max_iter):
+            grad = x - vx0
+            lmo = solve_lp(grad, A_ub=mat_g, b_ub=vh, bounds=free_bounds)
+            s = lmo["x"]
+            diff = s - x
+            gap = inner_product(-grad, diff)
+            if gap <= tol:
+                converged = True
+                break
+            denom = inner_product(diff, diff)
+            gamma = float(np.clip(gap / denom, 0.0, 1.0)) if denom > 1e-15 else 0.0
+            x = x + gamma * diff
+            n_iter = step + 1
+            history_f.append(0.5 * vec_norm_2(x - vx0) ** 2)
+        return {
+            "x_opt": x,
+            "distance": vec_norm_2(x - vx0),
+            "history_f": np.array(history_f, dtype=np.float64),
+            "converged": converged,
+            "n_iter": n_iter,
+        }
+
+    if method != "projected_gd":
+        raise ValueError("method phải là 'projected_gd' (Dykstra) hoặc 'frank_wolfe'.")
+
+    # Thuật toán chiếu Dykstra lên giao các nửa không gian {x : g_i^T x <= h_i}
+    x = vx0.copy()
+    increments = np.zeros((m, d), dtype=np.float64)
+    history_f = [0.5 * vec_norm_2(x - vx0) ** 2]
+    converged = False
+    n_iter = 0
+
+    for step in range(max_iter):
+        x_prev = x.copy()
+        for i in range(m):
+            y = x + increments[i]
+            g_i = mat_g[i]
+            g_sq = inner_product(g_i, g_i)
+            viol = inner_product(g_i, y) - float(vh[i])
+            if viol > 0.0 and g_sq > 1e-15:
+                x_new = y - (viol / g_sq) * g_i
+            else:
+                x_new = y
+            increments[i] = y - x_new
+            x = x_new
+
+        n_iter = step + 1
+        history_f.append(0.5 * vec_norm_2(x - vx0) ** 2)
+        max_viol = float(np.max(mat_mul(mat_g, x.reshape(d, 1)).ravel() - vh))
+        if max_viol <= tol and vec_norm_2(x - x_prev) <= tol:
+            converged = True
+            break
+
+    return {
+        "x_opt": x,
+        "distance": vec_norm_2(x - vx0),
+        "history_f": np.array(history_f, dtype=np.float64),
+        "converged": converged,
+        "n_iter": n_iter,
+    }
