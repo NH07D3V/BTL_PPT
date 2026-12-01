@@ -1,20 +1,21 @@
 # Nhật ký Prompt (PROMPT_LOG.md)
 
-> **Quy định bắt buộc:** Không có prompt log bị **trừ 30% điểm chương**. Ghi lại ngay sau mỗi phiên làm việc với AI, giữ trung thực cả các lần AI làm sai hoặc gặp ảo giác để dùng cho `chapters/*/prompts.md` và báo cáo `reflection.pdf` (Phần C2).
+> **Quy định bắt buộc:** Không có prompt log bị **trừ 30% điểm chương**. Ghi lại ngay sau mỗi phiên làm việc với AI, giữ trung thực cả các lần AI làm sai hoặc gặp ảo giác để dùng cho `chapters/*/prompts.md` và báo cáo `reflection.pdf` (Phần C2).  
+> **Bản nguyên văn không rút gọn của toàn bộ 18 prompt:** xem tại [prompts/raw_prompts_full.md](prompts/raw_prompts_full.md).
 
 ## 1. Bảng thống kê tổng hợp (phục vụ Phần C2)
 
-| Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape | Lỗi bịa API / phạm luật | Ghi chú |
+| Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape / test | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
-| Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
-| Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
+| Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`), sai số `4.10e-17` |
+| Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 lỗi dùng `@` ở Gate 2) |
 | Chương 2 | 4 | 3 | 0 | 1 | 0 | Hoàn tất Ch2: 8/8 core + 4/4 exercises pass (phát hiện CGS mất trực giao `7.07e-1` ở $\epsilon=10^{-8}$, đổi dùng MGS) |
 | Chương 3 | 2 | 2 | 0 | 0 | 0 | Hoàn tất Ch3: 8/8 core + 4/4 exercises pass, sai phân trung tâm tối ưu `1.23e-10` ở $\delta=10^{-5}$ |
 | Chương 4 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch4: 5/5 core + 4/4 exercises pass (1 lỗi test Monte Carlo biến cố hiếm ở N=100k, tăng N=500k đạt `9.38e-4`) |
 | Chương 5 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch5: 9/9 core + 4/4 exercises pass (1 lỗi test `BFGS` mặc định `gtol=1e-5` dừng sớm hơn Newton giải tích) |
-| Chương 6 | 2 | 0 | 0 | 1 | 1 | Hoàn tất Ch6: 6/6 core + 4/4 exercises pass (1 lỗi nhầm `solve_linear_gj` trả `dict` ở OLS, 1 lỗi thiếu import ở hàm vẽ) |
-| Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **17** | **11** | **0** | **4** | **2** | |
+| Chương 6 | 2 | 0 | 0 | 1 | 1 | Hoàn tất Ch6: 6/6 core + 5/5 exercises pass (1 lỗi nhầm `solve_linear_gj` trả `dict` ở OLS, 1 lỗi thiếu import ở hàm vẽ) |
+| Phần C1 (Integration) | 1 | 0 | 0 | 1 | 0 | Hoàn tất C1: 3/3 test pass, Breast Cancer `97.08%` vs `sklearn` `97.66%` (phát hiện cấu hình mặc định `n_clusters_per_class=2` làm cả 2 mô hình bị trần 60%) |
+| **Tổng cộng** | **18** | **11** | **0** | **5** | **2** | **Tỷ lệ đúng ngay lần 1: `61.1%` (11/18)** |
 
 ---
 
@@ -245,3 +246,16 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Do viết hàm mới ở cuối `notebooks/visualizations.py` nơi mỗi hàm dùng lazy import độc lập, AI bỏ sót `import matplotlib` và `import numpy as np` trong thân `plot_ch6_map_vs_mle_and_ci_coverage` (và lúc sửa lần 1 còn làm lặp `import matplotlib` ở các hàm phía trên — đã dọn sạch).
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch6_estimation/`).
 - **Bài học rút ra (Bước 9):** Kiểm tra `edit_file` khi target xuất hiện nhiều lần trong file và chạy test toàn bộ ngay sau khi chỉnh sửa hàm vẽ.
+
+
+### [C1-01] Phần C1 — Mini-Pipeline ML tích hợp toàn bộ 6 chương (`integration/pipeline.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4) | 2026-12-02
+- **Mục tiêu:** Kết nối toàn bộ 6 chương (`ch1`–`ch6`) thành luồng chuẩn hóa không rò rỉ dữ liệu → PCA → Logistic Regression L2 bằng GD → đối chiếu `GaussianGenerativeClassifier` & KTC 95%, kiểm chứng với `scikit-learn` trên cả dữ liệu tổng hợp lẫn Breast Cancer (`569 × 30`).
+- **Prompt:** *(xem bản nguyên văn đầy đủ tại [prompts/raw_prompts_full.md](prompts/raw_prompts_full.md))*
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@integration/README.md`. Cài đặt `run_mini_pipeline` nối chuẩn hóa Z-score (chỉ fit `X_train`), PCA (`ch6.sample_vector_mean_cov` + `ch2.orthogonal_diagonalize` + `ch1.mat_mul`), Logistic Regression L2 (`ch3.grad_logistic_loss` + `ch5.gradient_descent`), `ch6.GaussianGenerativeClassifier` và KTC 95% (`ch6.ci_proportion`), đối chiếu `scikit-learn`."
+- **Kết quả AI:** Cài đặt trọn vẹn pipeline không dùng `sklearn` hay toán tử `@`, chuẩn hóa tách chặt `train`/`test` chống data leakage, bổ sung bộ test đối chiếu trên cả dữ liệu tổng hợp và Breast Cancer cùng đồ thị `docs/c1_integration_pipeline.png`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Dữ liệu test không bao giờ được đưa vào tính `means`, `stds` hay ma trận hiệp phương sai PCA `W_pca` để tránh data leakage; ở bước phân loại, cả mô hình phân biệt (`Logistic GD`) và mô hình sinh (`GaussianGenerativeClassifier` dùng MLE + Bayes) cùng đánh giá trên không gian PCA chung và báo kèm khoảng tin cậy 95% cho độ chính xác.
+- **Kiểm chứng (Bước 6 – Gate 3):** Lần chạy đầu `test_integration_pipeline_matches_sklearn` trên `make_classification` mặc định báo **FAIL** (`0.60 > 0.75`) dù `mlmath` khớp tuyệt đối `sklearn` (`Logistic: 0.60`, `QDA: 0.5333`). Sau khi chẩn đoán, chuyển kịch bản tổng hợp về `n_clusters_per_class=1, class_sep=1.5` (`90.00%` Logistic / `91.67%` Gaussian) và bổ sung kiểm chứng trên bộ dữ liệu thực **Breast Cancer**: **`97.08%`** (vs `sklearn` `97.66%`, KTC 95% `[94.55%, 99.60%]`) và Gaussian **`95.32%`** (khớp `sklearn QDA` `95.32%`); **3/3 test PASSED** → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Hàm `make_classification` mặc định sinh `n_clusters_per_class=2` tạo hình học đa cụm gần dạng XOR trên 4 chiều nên ranh giới tuyến tính sau PCA-3 có trần Bayes ~60% (cả `sklearn` cũng chỉ đạt đúng 60%). Đã bổ sung kiểm chứng thực tế trên Breast Cancer để đánh giá trung thực sức mạnh pipeline.
+- **Kết quả cuối & Commit:** Đạt (commit `f3cc8ed`), `3/3` integration test pass, không rò rỉ dữ liệu.
+- **Bài học rút ra (Bước 9):** Khi mô hình tự cài và oracle `sklearn` cùng cho điểm số thấp giống hệt nhau, cần kiểm tra phân phối hình học của tập dữ liệu thử nghiệm thay vì vội nghi ngờ thuật toán sai.
