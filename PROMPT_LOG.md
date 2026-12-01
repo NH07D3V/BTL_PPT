@@ -8,13 +8,13 @@
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
-| Chương 2 | 1 | 1 | 0 | 0 | 0 | Cụm 1 (hệ vector, tích vô hướng, các chuẩn): pass 3/3 test |
+| Chương 2 | 2 | 2 | 0 | 0 | 0 | Cụm 1–2 (`change_of_basis`, `gram_schmidt`, `linear_map_*`): pass 6/6 test |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **6** | **5** | **0** | **0** | **1** | |
+| **Tổng cộng** | **7** | **6** | **0** | **0** | **1** | |
 
 ---
 
@@ -111,3 +111,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
 - **Bài học rút ra (Bước 9):** Luôn dùng phép chia chuẩn hóa theo chuẩn vô cùng khi cài đặt các chuẩn lũy thừa để tránh overflow dấu phẩy động.
+
+### [Ch2-02] Cụm 2 Chương 2 — Đổi cơ sở, Gram–Schmidt & Ánh xạ tuyến tính (`change_of_basis_matrix`, `gram_schmidt`, `linear_map_matrix`, `linear_map_analysis`, `change_map_basis`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt 5 hàm Spec 2.3 & 2.4 trong `src/mlmath/ch2.py`, hỗ trợ cả Classical và Modified Gram–Schmidt.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch2_vector_spaces/spec.md` (Spec 2.3 & Spec 2.4)... Cài đặt 5 hàm `change_of_basis_matrix` theo `(B*|S*) -> (I|A)`, `gram_schmidt` (`modified=False/True`), `linear_map_matrix`, `linear_map_analysis` ($\operatorname{Im} f$, $\operatorname{Ker} f$), `change_map_basis` ($A' = P^{-1}AP$)..."
+- **Kết quả AI:** Dùng `rref` trên `(B | S)` cho `change_of_basis_matrix` đảm bảo $[u]_B = A[u]_S$, hỗ trợ chuyển đổi `ref = u if modified else v` giữa CGS và MGS trong cùng 1 vòng lặp, giải biến tự do từ `rref(A)` để dựng cơ sở $\operatorname{Ker} f$ và dùng `inverse_gj`, `mat_mul` cho $P^{-1} A P$.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Vì $B[u]_B = u = S[u]_S$ nên $[u]_B = (B^{-1}S)[u]_S$; ghép $(B \mid S)$ khử thành $(I \mid B^{-1}S)$ cho đúng ma trận chuyển $P(B \to S)$. Classical GS chiếu trên vector gốc $v$, còn Modified GS chiếu liên tục trên phần dư $u$ đã cập nhật nên ít mất trực giao hơn khi các vector gần phụ thuộc.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch2.py -v` → **6/6 test đã mở PASSED** (khớp `np.linalg.qr`, `scipy.linalg.null_space`, đẳng thức $[u]_B = A[u]_S$, $A' = P^{-1}AP$). Thử ma trận Läuchli $\epsilon = 10^{-8}$: CGS lệch trực giao `7.07e-01` vs MGS chỉ `1.15e-08` → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
+- **Bài học rút ra (Bước 9):** Luôn kiểm tra đẳng thức tọa độ $B[u]_B = S[u]_S$ để chắc chắn không ngược chiều $P(B \to S)$ với $P(S \to B)$.

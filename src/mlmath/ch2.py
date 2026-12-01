@@ -12,8 +12,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from mlmath.ch1 import rref
-from mlmath.utils import as_float_array, as_numeric_array, validate_vector
+from mlmath.ch1 import inverse_gj, mat_mul, rref
+from mlmath.utils import as_float_array, as_numeric_array, validate_square_matrix, validate_vector
 
 
 def vector_system_rank(vectors: ArrayLike, tol: float = 1e-12) -> int:
@@ -157,9 +157,37 @@ def change_of_basis_matrix(
 ) -> NDArray[np.float64]:
     """Tìm ma trận chuyển cơ sở P(B -> S) bằng thuật toán (B* | S*) -> (I | A).
 
-    Đảm bảo đẳng thức tọa độ: [u]_B = A @ [u]_S.
+    Đẳng thức tọa độ: [u]_B = A @ [u]_S (tương đương A = B^{-1} S).
+
+    Args:
+        B: Ma trận cơ sở đích (các vector cơ sở xếp theo cột), shape (n, n).
+        S: Ma trận cơ sở nguồn (các vector cơ sở xếp theo cột), shape (n, n).
+        tol: Ngưỡng kiểm tra độc lập tuyến tính.
+
+    Returns:
+        Ma trận chuyển cơ sở A = P(B -> S), shape (n, n).
+
+    Raises:
+        ValueError: Nếu B hoặc S không vuông, khác kích thước, hoặc không phải cơ sở.
+
+    Complexity:
+        Time: O(n^3), Space: O(n^2).
     """
-    raise NotImplementedError("TODO (Ch2): Cài đặt change_of_basis_matrix.")
+    mat_b = validate_square_matrix(B, name="B")
+    mat_s = validate_square_matrix(S, name="S")
+    if mat_b.shape != mat_s.shape:
+        raise ValueError(
+            f"Hai cơ sở B và S phải cùng kích thước: {mat_b.shape} vs {mat_s.shape}."
+        )
+    n = mat_b.shape[0]
+    if not is_linearly_independent(mat_s, tol=tol):
+        raise ValueError("Hệ vector S không độc lập tuyến tính (không phải cơ sở).")
+
+    aug = np.hstack([mat_b, mat_s])
+    R, pivot_cols = rref(aug, tol=tol)
+    if pivot_cols[:n] != list(range(n)):
+        raise ValueError("Hệ vector B không độc lập tuyến tính (không phải cơ sở).")
+    return np.array(R[:, n:], dtype=np.float64, copy=True)
 
 
 def gram_schmidt(
@@ -171,28 +199,127 @@ def gram_schmidt(
 ) -> NDArray[np.float64]:
     """Trực giao hóa / trực chuẩn hóa Gram-Schmidt các cột của ma trận V (m x k).
 
-    Hỗ trợ cả Classical Gram-Schmidt (`modified=False`) và Modified GS (`modified=True`)
-    để so sánh mất mát trực giao trong câu hỏi phản biện.
+    Args:
+        V: Ma trận shape (m, k) gồm k vector cột đầu vào.
+        normalize: True để chuẩn hóa thành hệ trực chuẩn Q^T Q = I_k.
+        modified: False dùng Classical GS; True dùng Modified GS ổn định số học hơn.
+        tol: Ngưỡng kiểm tra phụ thuộc tuyến tính.
+
+    Returns:
+        Ma trận Q shape (m, k) gồm k vector trực giao / trực chuẩn.
+
+    Raises:
+        ValueError: Nếu các cột của V phụ thuộc tuyến tính hoặc V không hợp lệ.
+
+    Complexity:
+        Time: O(m * k^2), Space: O(m * k).
     """
-    raise NotImplementedError("TODO (Ch2): Cài đặt gram_schmidt.")
+    if tol < 0:
+        raise ValueError(f"Ngưỡng tol phải >= 0, nhận được: {tol}.")
+    mat = as_float_array(V, ndim=2, name="V")
+    m, k = mat.shape
+    Q = np.zeros((m, k), dtype=np.float64)
+
+    for j in range(k):
+        v = mat[:, j].copy()
+        u = v.copy()
+        for i in range(j):
+            q_i = Q[:, i]
+            denom = inner_product(q_i, q_i)
+            ref = u if modified else v
+            proj = inner_product(ref, q_i) / denom
+            u = u - proj * q_i
+
+        norm_u = vec_norm_2(u)
+        if norm_u <= tol:
+            raise ValueError(
+                f"Hệ vector phụ thuộc tuyến tính (vector cột {j} nằm trong span các cột trước)."
+            )
+        Q[:, j] = (u / norm_u) if normalize else u
+
+    return Q
 
 
 def linear_map_matrix(
     f: Any,
     domain_dim: int,
 ) -> NDArray[np.float64]:
-    """Từ ánh xạ tuyến tính f: R^n -> R^m lập ma trận A của f trong cặp cơ sở chính tắc (cột j = f(e_j))."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt linear_map_matrix.")
+    """Từ ánh xạ tuyến tính f: R^n -> R^m lập ma trận A trong cặp cơ sở chính tắc (cột j = f(e_j)).
+
+    Args:
+        f: Hàm nhận vector shape (n,) và trả về vector độ dài m.
+        domain_dim: Số chiều miền nguồn n >= 1.
+
+    Returns:
+        Ma trận ánh xạ tuyến tính A shape (m, n).
+    """
+    if isinstance(domain_dim, bool) or not isinstance(domain_dim, (int, np.integer)) or domain_dim < 1:
+        raise ValueError(f"domain_dim phải là số nguyên >= 1, nhận được: {domain_dim!r}.")
+
+    n = int(domain_dim)
+    cols: list[NDArray[np.float64]] = []
+    expected_m: int | None = None
+    for j in range(n):
+        e_j = np.zeros(n, dtype=np.float64)
+        e_j[j] = 1.0
+        img = validate_vector(np.asarray(f(e_j), dtype=np.float64).ravel(), name=f"f(e_{j})")
+        if expected_m is None:
+            expected_m = img.shape[0]
+        elif img.shape[0] != expected_m:
+            raise ValueError("Ảnh của các vector cơ sở không cùng số chiều.")
+        cols.append(img)
+    return np.column_stack(cols)
 
 
 def linear_map_analysis(A: ArrayLike, tol: float = 1e-12) -> dict[str, Any]:
-    """Phân tích ánh xạ tuyến tính f(x) = Ax: tìm cơ sở Im(f), Ker(f) và kiểm tra dim Im + dim Ker = n."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt linear_map_analysis.")
+    """Phân tích ánh xạ tuyến tính f(x) = Ax: tìm cơ sở Im(f), Ker(f) và kiểm tra dim Im + dim Ker = n.
+
+    Args:
+        A: Ma trận biểu diễn ánh xạ shape (m, n).
+        tol: Ngưỡng kiểm tra pivot bằng 0.
+
+    Returns:
+        Dict gồm `im_basis` (m, r), `ker_basis` (n, n-r), `rank`, `nullity`, `rank_nullity_holds`.
+    """
+    mat = as_float_array(A, ndim=2, name="A")
+    _, n = mat.shape
+    R, pivot_cols = rref(mat, tol=tol)
+    im_basis = extract_basis(mat, tol=tol)
+
+    free_cols = [c for c in range(n) if c not in pivot_cols]
+    if not free_cols:
+        ker_basis = np.zeros((n, 0), dtype=np.float64)
+    else:
+        ker_vecs: list[NDArray[np.float64]] = []
+        for free_c in free_cols:
+            vec = np.zeros(n, dtype=np.float64)
+            vec[free_c] = 1.0
+            for row_idx, piv_c in enumerate(pivot_cols):
+                vec[piv_c] = -float(R[row_idx, free_c])
+            ker_vecs.append(vec)
+        ker_basis = np.column_stack(ker_vecs)
+
+    rank = im_basis.shape[1]
+    nullity = ker_basis.shape[1]
+    return {
+        "im_basis": im_basis,
+        "ker_basis": ker_basis,
+        "rank": rank,
+        "nullity": nullity,
+        "rank_nullity_holds": (rank + nullity == n),
+    }
 
 
 def change_map_basis(A: ArrayLike, P: ArrayLike, tol: float = 1e-12) -> NDArray[np.float64]:
-    """Đổi cơ sở ma trận ánh xạ tuyến tính theo công thức A' = P^{-1} A P."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt change_map_basis.")
+    """Đổi cơ sở ma trận ánh xạ tuyến tính theo công thức ma trận đồng dạng A' = P^{-1} A P."""
+    mat_a = validate_square_matrix(A, name="A")
+    mat_p = validate_square_matrix(P, name="P")
+    if mat_a.shape != mat_p.shape:
+        raise ValueError(
+            f"Ma trận A và ma trận chuyển P phải cùng kích thước: {mat_a.shape} vs {mat_p.shape}."
+        )
+    p_inv = inverse_gj(mat_p, tol=tol)
+    return mat_mul(mat_mul(p_inv, mat_a), mat_p)
 
 
 def matrix_trace(A: ArrayLike) -> float:

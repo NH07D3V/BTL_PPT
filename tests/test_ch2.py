@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from mlmath.ch2 import (
+    change_map_basis,
     change_of_basis_matrix,
     cholesky_decomp,
     extract_basis,
@@ -13,6 +14,7 @@ from mlmath.ch2 import (
     is_linearly_independent,
     is_positive_definite_sylvester,
     linear_map_analysis,
+    linear_map_matrix,
     orthogonal_diagonalize,
     vec_norm_2,
     vec_norm_inf,
@@ -72,18 +74,24 @@ def test_norms_overflow_safe_and_errors():
         vec_norm_p([1.0, 2.0], True)  # type: ignore[arg-type]
 
 
-@pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt gram_schmidt")
 def test_gram_schmidt_lecture_sample():
     # Đề mẫu bài giảng: {(1, 1, 1), (1, 1, 0), (0, 1, 1)} đặt theo cột
     V = np.array([[1.0, 1.0, 0.0], [1.0, 1.0, 1.0], [1.0, 0.0, 1.0]])
+    V_orig = V.copy()
     Q = gram_schmidt(V, normalize=True)
+    Q_mod = gram_schmidt(V, normalize=True, modified=True)
     Q_qr, _ = np.linalg.qr(V)
     assert np.allclose(Q.T @ Q, np.eye(3), atol=1e-10)
+    assert np.allclose(Q_mod.T @ Q_mod, np.eye(3), atol=1e-10)
     assert np.allclose(np.abs(Q), np.abs(Q_qr), atol=1e-8)
     assert np.linalg.matrix_rank(np.hstack([V, Q])) == 3
+    assert np.array_equal(V, V_orig)
+
+    # Hệ phụ thuộc tuyến tính phải báo ValueError
+    with pytest.raises(ValueError):
+        gram_schmidt(np.array([[1.0, 2.0], [2.0, 4.0]]))
 
 
-@pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt change_of_basis_matrix")
 def test_change_of_basis_identity():
     B = np.array([[1.0, 0.0], [1.0, 1.0]])
     S = np.array([[2.0, 1.0], [0.0, 1.0]])
@@ -93,17 +101,36 @@ def test_change_of_basis_identity():
     u_B = P_B_to_S @ u_S
     assert np.allclose(B @ u_B, u)
 
+    with pytest.raises(ValueError):
+        change_of_basis_matrix(np.array([[1.0, 2.0], [2.0, 4.0]]), S)
 
-@pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt linear_map_analysis")
+
 def test_rank_nullity_lecture_map():
     from scipy.linalg import null_space
 
     # f(x, y, z) = (2x, x+y, x-y, x+z)
-    A = np.array([[2, 0, 0], [1, 1, 0], [1, -1, 0], [1, 0, 1]], dtype=float)
+    f = lambda v: np.array([2 * v[0], v[0] + v[1], v[0] - v[1], v[0] + v[2]])
+    A = linear_map_matrix(f, 3)
+    expected_A = np.array([[2, 0, 0], [1, 1, 0], [1, -1, 0], [1, 0, 1]], dtype=float)
+    assert np.allclose(A, expected_A)
+
     info = linear_map_analysis(A)
     ns_oracle = null_space(A)
+    assert info["rank_nullity_holds"] is True
     assert info["im_basis"].shape[1] + info["ker_basis"].shape[1] == 3
     assert info["ker_basis"].shape[1] == ns_oracle.shape[1]
+
+    # Map có kernel không tầm thường
+    A_ker = np.array([[1.0, 2.0, -1.0], [2.0, 4.0, -2.0]])
+    info_ker = linear_map_analysis(A_ker)
+    assert info_ker["rank"] == 1 and info_ker["nullity"] == 2
+    assert np.allclose(A_ker @ info_ker["ker_basis"], 0.0)
+
+    # Đổi cơ sở ma trận ánh xạ A' = P^{-1} A P
+    A_sq = np.array([[2.0, 1.0], [0.0, 3.0]])
+    P = np.array([[1.0, 1.0], [0.0, 1.0]])
+    A_prime = change_map_basis(A_sq, P)
+    assert np.allclose(A_prime, np.linalg.inv(P) @ A_sq @ P)
 
 
 @pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt orthogonal_diagonalize")
