@@ -6,13 +6,13 @@
 ## 1. Thông tin chung
 - **Số nhóm:** `[Điền số nhóm]`
 - **Công cụ AI & Phiên bản đã dùng:**
-  - `[VD: Gemini ... / Claude ... / Cursor ... / GitHub Copilot ...]`
+  - `Antigravity (Gemini 4 Hydrogen)` *(bổ sung nếu nhóm dùng thêm công cụ khác)*
 
 ## 2. Phân công nhiệm vụ & Tỷ lệ đóng góp
 
 | STT | Họ và tên | MSSV | Phụ trách chính (Phần A / Chương B / Phần C) | Số commit / PR | Tỷ lệ đóng góp (%) | Ký xác nhận |
 |---:|---|---|---|---:|---:|---|
-| 1 | `[Thành viên 1 - Nhóm trưởng]` | `[...]` | `[VD: Phần A + Ch1 + Tổng hợp C2]` | 0 | `[100%]` | |
+| 1 | `Nguyễn Lê Gia Huy` | `038207000704` | `[VD: Phần A + Ch1 + ...]` | 0 | `[100%]` | |
 | 2 | `[Thành viên 2]` | `[...]` | `[VD: Ch2 + Ch3]` | 0 | `[100%]` | |
 | 3 | `[Thành viên 3]` | `[...]` | `[VD: Ch4 + Ch5]` | 0 | `[100%]` | |
 | 4 | `[Thành viên 4]` | `[...]` | `[VD: Ch6 + C1 Integration]` | 0 | `[100%]` | |

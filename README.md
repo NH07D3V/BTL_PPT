@@ -5,7 +5,7 @@
 ## 1. Thông tin nhóm & công cụ AI
 - **Nhóm số:** `[Điền số nhóm khớp với Google Sheet]`
 - **Thành viên & tỷ lệ đóng góp:** xem chi tiết tại [docs/team_contributions.md](docs/team_contributions.md)
-- **Công cụ AI & phiên bản sử dụng:** `[Ví dụ: Gemini ... / Claude ... / Cursor ... / GitHub Copilot ...]`
+- **Công cụ AI & phiên bản sử dụng:** `Antigravity (Gemini 4 Hydrogen)` *(bổ sung nếu nhóm dùng thêm công cụ khác)*
 
 ## 2. Cấu trúc kho mã
 ```text
