@@ -1,20 +1,17 @@
 # Thông tin Nhóm & Bảng Tỷ lệ Đóng góp (Trọng số bài làm)
 
-> **Lưu ý từ đề bài:** Nhớ điền số nhóm khớp với [Google Sheet nộp bài](https://docs.google.com/spreadsheets/d/1lk_APxi2-h88AetlYpoQojVQ1r4waiswv8MVFDhA32w/edit?usp=sharing).
-> Tỷ lệ đóng góp (%) quyết định điểm cá nhân theo công thức: `Điểm cá nhân = Điểm nhóm × Tỷ lệ %` (ví dụ nhóm 8 điểm, tỷ lệ 80% → 6.4 điểm).
+> **Lưu ý từ đề bài:** Đánh số nhóm khớp với [Google Sheet nộp bài](https://docs.google.com/spreadsheets/d/1lk_APxi2-h88AetlYpoQojVQ1r4waiswv8MVFDhA32w/edit?usp=sharing).
+> Tỷ lệ đóng góp (%) quyết định điểm cá nhân theo công thức: `Điểm cá nhân = Điểm nhóm × Tỷ lệ %`.
 
 ## 1. Thông tin chung
-- **Số nhóm:** `[Điền số nhóm]`
+- **Hình thức thực hiện hiện tại:** 1 thành viên thực hiện toàn bộ dự án (`100%`) *(điền số nhóm khớp Google Sheet trước khi nộp)*
 - **Công cụ AI & Phiên bản đã dùng:**
-  - `Antigravity (Gemini 4 Hydrogen)` *(bổ sung nếu nhóm dùng thêm công cụ khác)*
+  - `Antigravity (Gemini 4)`
 
 ## 2. Phân công nhiệm vụ & Tỷ lệ đóng góp
 
-| STT | Họ và tên | MSSV | Phụ trách chính (Phần A / Chương B / Phần C) | Số commit / PR | Tỷ lệ đóng góp (%) | Ký xác nhận |
+| STT | Họ và tên | MSSV | Phụ trách chính (Phần A / Chương B / Phần C) | Số commit | Tỷ lệ đóng góp (%) | Trạng thái |
 |---:|---|---|---|---:|---:|---|
-| 1 | `Nguyễn Lê Gia Huy` | `038207000704` | `[VD: Phần A + Ch1 + ...]` | 0 | `[100%]` | |
-| 2 | `[Thành viên 2]` | `[...]` | `[VD: Ch2 + Ch3]` | 0 | `[100%]` | |
-| 3 | `[Thành viên 3]` | `[...]` | `[VD: Ch4 + Ch5]` | 0 | `[100%]` | |
-| 4 | `[Thành viên 4]` | `[...]` | `[VD: Ch6 + C1 Integration]` | 0 | `[100%]` | |
+| 1 | `Nguyễn Lê Gia Huy` | `038207000704` | Toàn bộ Phần A (Flow, RULES, Pilot A7), Phần B (Chương 1–6, Ch4 tự học), Phần C1 (Integration) & Phần C2 (`reflection.pdf`, `report_summary.pdf`) | 25 | **100%** | Hoàn thành (`101/101` tests PASS) |
 
-> *Ghi chú: Tổng hoặc mức % từng thành viên ghi đúng quy ước của giảng viên (ví dụ mỗi người tối đa 100% theo mức hoàn thành phần việc, hay tổng phân bổ — xác nhận lại trên lớp nếu cần).*
+> *Ghi chú: Nếu sau này có thêm thành viên tham gia nhóm, cập nhật thêm hàng mới kèm tỷ lệ % đóng góp tương ứng và commit lại vào kho mã.*
