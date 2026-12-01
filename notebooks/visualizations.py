@@ -133,9 +133,57 @@ def plot_ch3_taylor_error(
     plt.close(fig)
 
 
-def plot_ch4_lln_clt_and_histograms() -> None:
-    """Ch4: Histogram mẫu tự sinh (đều, mũ) vs PDF lý thuyết; mô phỏng Luật số lớn & Xấp xỉ chuẩn."""
-    raise NotImplementedError("TODO (Ch4): Vẽ histogram trung bình mẫu và đường cong N(mu, sigma^2/n).")
+def plot_ch4_lln_clt_and_histograms(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
+    """Ch4: Histogram mẫu Exp tự sinh vs PDF lý thuyết; mô phỏng Luật số lớn & Xấp xỉ chuẩn."""
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from mlmath.ch4 import exponential_pdf, normal_pdf, sample_exponential
+
+    rng = np.random.default_rng(42)
+    lam = 1.5
+    samples = sample_exponential(lam, 5000, rng=rng)
+    mu = 1.0 / lam
+    sigma = 1.0 / lam
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+
+    # 1. Histogram biến đổi ngược Exp(1.5) vs PDF
+    xs = np.linspace(0.0, 4.0, 200)
+    axes[0].hist(samples, bins=40, density=True, alpha=0.6, label="Mẫu biến đổi ngược")
+    axes[0].plot(xs, exponential_pdf(xs, lam), "r-", linewidth=2.0, label="PDF Exp(1.5)")
+    axes[0].set_title("Biến đổi ngược Exp(1.5)")
+    axes[0].legend()
+
+    # 2. Luật số lớn: trung bình tích lũy hội tụ về 1/lambda
+    cum_mean = np.cumsum(samples) / np.arange(1, len(samples) + 1)
+    axes[1].plot(cum_mean, label="Trung bình tích lũy")
+    axes[1].axhline(mu, color="r", linestyle="--", label=f"E[X] = {mu:.3f}")
+    axes[1].set_title("Luật số lớn (LLN)")
+    axes[1].set_xlabel("Số mẫu N")
+    axes[1].legend()
+
+    # 3. CLT: trung bình mẫu cỡ n=40 xấp xỉ N(mu, sigma^2/n)
+    n_clt = 40
+    means = np.mean(sample_exponential(lam, 2000 * n_clt, rng=rng).reshape(2000, n_clt), axis=1)
+    grid = np.linspace(float(np.min(means)), float(np.max(means)), 200)
+    axes[2].hist(means, bins=35, density=True, alpha=0.6, label="Trung bình mẫu (n=40)")
+    axes[2].plot(grid, normal_pdf(grid, mu, sigma / np.sqrt(n_clt)), "r-", linewidth=2.0, label="Chuẩn lý thuyết")
+    axes[2].set_title("Xấp xỉ chuẩn (CLT)")
+    axes[2].legend()
+
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)
 
 
 def plot_ch5_gd_contours() -> None:

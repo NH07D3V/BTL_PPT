@@ -10,11 +10,11 @@
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
 | Chương 2 | 4 | 3 | 0 | 1 | 0 | Hoàn tất Ch2: 8/8 core + 4/4 exercises pass (phát hiện CGS mất trực giao `7.07e-1` ở $\epsilon=10^{-8}$, đổi dùng MGS) |
 | Chương 3 | 2 | 2 | 0 | 0 | 0 | Hoàn tất Ch3: 8/8 core + 4/4 exercises pass, sai phân trung tâm tối ưu `1.23e-10` ở $\delta=10^{-5}$ |
-| Chương 4 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 4 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch4: 5/5 core + 4/4 exercises pass (1 lỗi test Monte Carlo biến cố hiếm ở N=100k, tăng N=500k đạt `9.38e-4`) |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **11** | **10** | **0** | **1** | **1** | |
+| **Tổng cộng** | **13** | **11** | **0** | **2** | **1** | |
 
 ---
 
@@ -171,3 +171,27 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi code; ghi nhận rõ hiện tượng triệt tiêu số học khi $\delta$ quá nhỏ vào `analysis.md`.
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch3_matrix_calculus/`).
 - **Bài học rút ra (Bước 9):** Không nên chọn $\delta$ quá nhỏ khi tính đạo hàm số trên `float64`; $\delta \in [10^{-6}, 10^{-5}]$ là vùng tối ưu.
+
+### [Ch4-01] Lõi Chương 4 — Tổ hợp, Bayes, Phân phối & Naive Bayes (`src/mlmath/ch4.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt đầy đủ `src/mlmath/ch4.py` (không dùng `scipy.stats.*.pmf/pdf/cdf/rvs` hay `sklearn`), tái sử dụng `mlmath.ch2.cholesky_decomp` và kiểm chứng với `tests/test_ch4.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch4_probability/spec.md`. Cài đặt các hàm đếm an toàn số học, Bayes, PMF/PDF/CDF và sinh mẫu biến đổi ngược, bảng phân phối 1D/2D, Markov/Chebyshev, chuẩn nhiều chiều qua Cholesky và `CategoricalNaiveBayes`."
+- **Kết quả AI:** Dùng nhân rút gọn cho `combinations_count`, tính `binomial_pmf` & `poisson_pmf` trong không gian log `lgamma` tránh tràn số, dùng `math.erf` cho `normal_cdf`, và chuẩn hóa log-sum-exp trong `CategoricalNaiveBayes`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Sinh mẫu phân phối mũ dùng biến đổi ngược $X = -\frac{1}{\lambda}\ln(1-U)$ với lưu ý `lam` là tham số rate (`scale = 1/lam` khi đối chiếu `scipy.stats.expon`); trong bài danh mục đầu tư 2D, tỷ lệ tối ưu $s^*$ được suy ra bằng cách đạo hàm $\operatorname{Var}(sX+(1-s)Y)$ theo $s$ và chặn trong $[0, 1]$.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch4.py -v` → **5/5 test PASSED** (khớp `scipy.stats`, `sklearn.naive_bayes.CategoricalNB`, Monte Carlo 100k và chuẩn nhiều chiều) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `tests/test_ch4.py`).
+- **Bài học rút ra (Bước 9):** Tính toán PMF trong không gian log và chuẩn hóa log-sum-exp giúp tránh tràn/mất số khi $n, \lambda$ lớn hoặc số đặc trưng nhiều.
+
+### [Ch4-02] Đề mẫu, Bayes bệnh hiếm Monte Carlo, LLN/CLT & Hồ sơ Chương 4 (`exercises.py`, `visualizations.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Hoàn thiện 4 đề mẫu, 2 bài tự đặt, đồ thị LLN/CLT/histogram, bản nháp đối chiếu tự học `selfstudy.md`, `analysis.md` và `prompts.md`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch4_probability/spec.md`. Hoàn thiện `chapters/ch4_probability/src/exercises.py`, `tests/test_ch4_exercises.py`, `plot_ch4_lln_clt_and_histograms` trong `notebooks/visualizations.py`, bảng thực nghiệm Chebyshev và phản biện Chương 4."
+- **Kết quả AI:** Hoàn thiện đủ 4 đề mẫu + 2 bài tự đặt + hàm vẽ 3 biểu đồ vào `docs/ch4_lln_clt_histograms.png`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Luật số lớn đảm bảo trung bình mẫu hội tụ về kỳ vọng, còn CLT cho thấy trung bình mẫu $n=40$ tiến về phân phối chuẩn $\mathcal{N}(\mu, \sigma^2/n)$ ngay cả khi dữ liệu gốc lệch mạnh như phân phối mũ.
+- **Kiểm chứng (Bước 6 – Gate 3):** Lần chạy đầu `test_self_posed_basic_bayes_monte_carlo` báo **FAIL** (`0.011007 >= 0.01` tại `N=100,000`); sau khi sửa tăng mẫu lên `N=500,000`, sai số đạt `9.38e-04`, **4/4 test PASSED** → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Với biến cố hiếm ($P(+) \approx 4.91\%$), ước lượng xác suất điều kiện $P(\text{bệnh} \mid +)$ chỉ tận dụng được $\sim 4.9\%$ tổng số mẫu sinh ra ($n_+ \approx 4\,910$ ở $N=10^5$), nên sai số chuẩn $1/\sqrt{n_+}$ vẫn còn `0.0056`. Đã mở rộng ngưỡng mô phỏng tới $N = 500\,000$ và cập nhật ngưỡng hợp lý ở test.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch4_probability/`).
+- **Bài học rút ra (Bước 9):** Khi mô phỏng xác suất hậu nghiệm cho biến cố hiếm, cần tính số mẫu hiệu dụng rơi vào điều kiện thay vì chỉ nhìn tổng $N$.

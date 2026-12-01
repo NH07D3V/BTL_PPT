@@ -37,10 +37,10 @@
 
 ## 3. Hai bài tập tự đặt
 
-### Bài 4.1 (Cơ bản): `[Bài Bayes / Phân phối kèm mô phỏng Monte Carlo đối chiếu]`
-- **Đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[Tính tay + mô phỏng N = 10,000..100,000]`
+### Bài 4.1 (Cơ bản): Xét nghiệm bệnh hiếm bằng Bayes & kiểm chứng Monte Carlo (`self_posed_basic_monte_carlo`)
+- **Đầu vào cụ thể:** Tỷ lệ mắc `0.01`, độ nhạy `P(+|bệnh) = 0.95`, dương tính giả `P(+|khỏe) = 0.04`.
+- **Đáp án & Oracle đối chiếu:** $P(\text{bệnh} \mid +) = \frac{0.0095}{0.0095 + 0.0396} \approx 0.19348$, đối chiếu Monte Carlo tới $N = 500\,000$ (sai số `9.38e-4`).
 
-### Bài 4.2 (Ứng dụng ML): `[CategoricalNaiveBayes có làm trơn Laplace (hoặc Gaussian generative)]`
-- **Dữ liệu đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `sklearn.naive_bayes.CategoricalNB`
+### Bài 4.2 (Ứng dụng ML): Phân loại dữ liệu rời rạc bằng `CategoricalNaiveBayes`
+- **Dữ liệu đầu vào cụ thể:** `160` mẫu train / `40` mẫu test (`default_rng(42)`), 4 đặc trưng rời rạc $\in \{0,1,2,3\}$, làm trơn Laplace $\alpha = 1.0$.
+- **Đáp án & Oracle đối chiếu:** `sklearn.naive_bayes.CategoricalNB(alpha=1.0)` (khớp xác suất tuyệt đối, accuracy `97.5%`).
