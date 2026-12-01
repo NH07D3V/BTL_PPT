@@ -34,10 +34,12 @@
 
 ## 3. Hai bài tập tự đặt
 
-### Bài 5.1 (Cơ bản): `[LP 2 biến kèm đồ thị vùng chấp nhận; 1 hàm lồi & 1 hàm không lồi]`
-- **Đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[Tính tay / linprog]`
+### Bài 5.1 (Cơ bản): LP 2 biến & kiểm tra tính lồi
+- **Đầu vào cụ thể:**
+  - LP: $\max 40x_1 + 30x_2$ với ràng buộc $x_1 + x_2 \le 12$, $2x_1 + x_2 \le 16$, $x_1, x_2 \ge 0$.
+  - Kiểm tra lồi: $f_{\text{conv}}(x) = 2x_1^2 + x_2^2 + e^{0.3 x_1}$ và $f_{\text{nonconv}}(x) = x_1^3 - 3x_1 x_2$ tại bộ điểm thử `[[0, 0], [1, 1], [-1, 0.5]]`.
+- **Đáp án & Oracle đối chiếu:** Điểm đỉnh tối ưu giải tích $x^* = (4, 8)$, giá trị mục tiêu cực đại $400.0$ (khớp `scipy.optimize.linprog`); $f_{\text{conv}}$ đạt `True` trên cả `check_convexity_sampling` và `check_convexity_hessian`, $f_{\text{nonconv}}$ đạt `False`.
 
-### Bài 5.2 (Ứng dụng ML): `[Huấn luyện Logistic Regression có chính quy hóa L2 bằng GD và Newton (nối Ch3 + Ch5)]`
-- **Dữ liệu đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `scipy.optimize.minimize` / `sklearn.linear_model.LogisticRegression`
+### Bài 5.2 (Ứng dụng ML): Huấn luyện Logistic Regression có chính quy hóa L2 bằng GD và Newton (nối Ch3 + Ch5)
+- **Dữ liệu đầu vào cụ thể:** Sinh $n=120$ mẫu, $d=3$ (`X = [1, x1, x2]`, `seed=42`) từ mô hình xác suất logistic với $w_{\text{true}} = (0.5, 1.8, -1.5)^T$, hệ số phạt $L_2$ $\lambda = 0.05$, khởi tạo $w_0 = (0, 0, 0)^T$. Dùng `mlmath.ch3.grad_logistic_loss` kết hợp `gradient_descent` (`backtracking=True, tol=1e-7`) và `newton_method` (`tol=1e-8`, Hessian giải tích tính qua `mlmath.ch1.mat_mul`, `mat_transpose`).
+- **Đáp án & Oracle đối chiếu:** `newton_method` hội tụ sau **4 bước**, `gradient_descent` sau **99 bước** về $w^* \approx (0.34096891, 1.09016976, -0.74941277)^T$ với loss `0.536578`, sai khác tối đa `1.46e-08` so với oracle `scipy.optimize.minimize(..., method="BFGS", options={"gtol": 1e-10})`.

@@ -1,10 +1,45 @@
 # Phân tích & Phản biện — Chương 5 (Các bài toán tối ưu)
 
 ## 1. Kết quả thực nghiệm hội tụ & Đường đồng mức
-- So sánh số vòng lặp & quỹ đạo giữa GD bước cố định, bước giảm dần, backtracking line search, momentum và Newton.
-- Chẩn đoán trường hợp step size quá lớn làm phân kỳ.
+
+Thí nghiệm tối ưu hàm toàn phương $f(x) = \frac{1}{2}x^T A x - b^T x$ với $A = \begin{pmatrix}6 & 2 \\ 2 & 1.5\end{pmatrix}$ ($\lambda_{\min} \approx 0.740$, $\lambda_{\max} \approx 6.760$), $b = (4, 1)^T$, xuất phát tại $x_0 = (-1.5, 2.0)^T$, nghiệm chính xác $x^* = (0.8, -0.4)^T$, $f(x^*) = -1.4$ (đồ thị lưu tại `docs/ch5_gd_contours.png`):
+
+| Thuật toán | Cấu hình bước | Số vòng lặp | Trạng thái (`tol=1e-6` / `1e-8`) | Giá trị $f$ cuối | Nhận xét quỹ đạo |
+|---|---|---:|---|---|---|
+| GD constant | `lr=0.12` | 158 | Hội tụ | `-1.400000` | Dao động zig-zag nhẹ dọc thung lũng hẹp do điều kiện số $\kappa(A) \approx 9.14$ |
+| GD decay | `lr=0.25, schedule='decay'` | 200 (chạm `max_iter`) | Chưa đạt `tol` | `-1.399864` | Bước giảm theo $1/\sqrt{k+1}$ nhanh ở đầu nhưng chậm hẳn về đuôi |
+| GD backtracking | Armijo (`alpha=1e-4, beta=0.5`) | 68 | Hội tụ | `-1.400000` | Tự điều chỉnh bước thích nghi, giảm hơn 2 lần số bước so với `lr` cố định |
+| GD momentum | `lr=0.12, momentum=0.7` | 85 | Hội tụ | `-1.400000` | Triệt tiêu bớt dao động phương ngang, vọt nhẹ rồi ôm nhanh về $x^*$ |
+| Newton method | Giải HVP bằng `solve_linear_gj` | **1** | Hội tụ | **`-1.400000`** | Với hàm toàn phương, $H(x)=A$ hằng nên đi thẳng tới nghiệm sau đúng 1 bước |
+
+### Chẩn đoán phân kỳ khi bước học quá lớn
+- Ngưỡng ổn định lý thuyết cho GD bước cố định trên hàm toàn phương là $\eta < \frac{2}{\lambda_{\max}} \approx \frac{2}{6.760} \approx 0.2958$.
+- Khi thử `lr=0.35` ($> 0.2958$), sau 30 bước (`max_iter=30`), giá trị $f(x_k)$ bùng nổ theo cấp số nhân: `7.75` $\to$ `11.114` $\to$ `19.450` $\to$ `36.136` $\to$ **`7.6646e+08`** tại $x_{30} \approx [-14074.45, -5351.80]^T$.
+
+### Thực nghiệm Logistic Regression có chính quy hóa L2 (n=120, d=3, $\lambda=0.05$)
+- `gradient_descent(backtracking=True, tol=1e-7)`: hội tụ sau **99 vòng**, loss = `0.536578333894`.
+- `newton_method(tol=1e-8)`: hội tụ sau **4 vòng**, loss = `0.536578333894`, `x_opt = [0.34096891, 1.09016976, -0.74941277]`.
+- Đối chiếu oracle `scipy.optimize.minimize(..., method="BFGS", options={"gtol": 1e-10})`: sai khác tham số tối đa chỉ **`1.46e-08`**.
+
+### Kết quả 4 đề mẫu bài giảng
+1. **Nhà xuất bản:** `x = [800, 0, 0, 600]`, tổng chi phí nhỏ nhất **`64,000`** nghìn đồng.
+2. **Cắt thanh 100cm:** phương án LP liên tục tối ưu gồm `15` thanh kiểu $P_1$ ($2\times 45$) và `13.333` thanh kiểu $P_3$ ($3\times 30$), tổng phần dư nhỏ nhất **`283.333`** cm.
+3. **Vận tải mở:** cung `1800` $>$ cầu `1400` $\Rightarrow$ thêm trạm thu giả $E$ nhu cầu `400`, cước `0`; thu được `x = [800, 0, 200, 0, 600, 200]`, tổng chi phí thực tế vẫn là **`64,000`** nghìn đồng.
+4. **Thuyền `(5, 4)` tới đảo `{x1+x2<=4, x1<=3, x>=0}`:** Projected GD (Dykstra) và Frank–Wolfe cùng hội tụ sau **2 bước** tới `(2.5, 1.5)` với khoảng cách tối thiểu `3.535534` ($= 5/\sqrt{2}$).
+
+---
 
 ## 2. Trả lời các câu hỏi phản biện Chương 5
+
 1. **Vì sao với hàm lồi mọi cực tiểu địa phương đều là cực tiểu toàn cục?**
+   Giả sử $x^*$ là cực tiểu địa phương của hàm lồi $f$ trên tập lồi $D$, nhưng tồn tại $y \in D$ sao cho $f(y) < f(x^*)$. Xét đoạn thẳng nối $x^*$ và $y$: $z(\theta) = (1-\theta)x^* + \theta y$ với $\theta \in (0, 1)$. Do $D$ lồi nên $z(\theta) \in D$, và với $\theta$ đủ nhỏ thì $z(\theta)$ nằm trong lân cận của $x^*$. Theo định nghĩa hàm lồi:
+   $$f(z(\theta)) \le (1-\theta)f(x^*) + \theta f(y) = f(x^*) - \theta\bigl(f(x^*) - f(y)\bigr) < f(x^*).$$
+   Điều này mâu thuẫn với giả thiết $x^*$ là cực tiểu địa phương. Vậy không thể tồn tại điểm nào tốt hơn $x^*$ trên toàn miền.
+
 2. **Phương pháp Newton hội tụ bậc hai nhanh hơn Gradient Descent, nhưng đắt đỏ ở đâu khi số chiều $d$ lớn?**
+   - **Chi phí tính toán & lưu trữ Hessian:** mỗi bước cần lưu ma trận $H(x_k) \in \mathbb{R}^{d \times d}$ tốn $O(d^2)$ bộ nhớ và tính đủ $d(d+1)/2$ đạo hàm riêng bậc hai. Khi $d = 10^5$–$10^9$ (mạng neural), chỉ riêng ma trận $H$ đã không chứa nổi trong RAM.
+   - **Chi phí giải hệ tuyến tính $H(x_k) d_k = -\nabla f(x_k)$:** dùng khử Gauss / Cholesky tốn $O(d^3)$ phép tính ở *mỗi* vòng lặp, so với $O(d)$ của mỗi bước Gradient Descent (hoặc L-BFGS / Newton–CG xấp xỉ Hessian–vector product). Ngoài ra, với hàm không lồi, $H(x_k)$ có thể không xác định dương làm bước Newton đi về điểm yên ngựa hoặc cực đại.
+
 3. **Bài vận tải mở khác bài vận tải cân bằng ở điểm nào, và AI có xử lý đúng việc thêm trạm phát/trạm thu giả không?**
+   - Trong bài toán vận tải cân bằng, $\sum_i a_i = \sum_j b_j$ nên mọi ràng buộc phát và thu đều là đẳng thức. Ở bài vận tải mở ($\sum_i a_i \ne \sum_j b_j$): nếu dư cung ($\sum a_i > \sum b_j$) ta thêm **1 trạm thu giả** có nhu cầu $\sum a_i - \sum b_j$ với cước vận chuyển bằng `0`; nếu thiếu cung ($\sum a_i < \sum b_j$) ta thêm **1 trạm phát giả** có lượng cung $\sum b_j - \sum a_i$ với cước `0` (hoặc cước phạt nếu tính thiệt hại thiếu hàng).
+   - Khi cài đặt bằng `solve_lp`, việc thêm biến dòng chảy giả từ các kho tới trạm $E$ với trọng số `c = 0` đưa bài toán về đúng dạng ma trận đẳng thức $A_{eq} x = b_{eq}$, và nghiệm `[800, 0, 200, 0, 600, 200]` khớp hoàn toàn chi phí `64,000` của Đề mẫu 1.

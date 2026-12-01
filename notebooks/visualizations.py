@@ -186,9 +186,79 @@ def plot_ch4_lln_clt_and_histograms(
     plt.close(fig)
 
 
-def plot_ch5_gd_contours() -> None:
-    """Ch5: Vẽ đường đồng mức hàm mục tiêu cùng quỹ đạo hội tụ của GD (nhiều step/momentum) và Newton."""
-    raise NotImplementedError("TODO (Ch5): Lưu lại history_x từ gradient_descent/newton_method và vẽ quỹ đạo.")
+def plot_ch5_gd_contours(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
+    """Ch5: Vẽ đường đồng mức + quỹ đạo GD/Momentum/Backtracking/Newton và vùng chấp nhận LP 2 biến."""
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from mlmath.ch5 import gradient_descent, newton_method
+
+    A = np.array([[6.0, 2.0], [2.0, 1.5]])
+    b = np.array([4.0, 1.0])
+    f = lambda x: 0.5 * float(x @ A @ x) - float(b @ x)
+    grad = lambda x: A @ x - b
+    hess = lambda x: A
+    x0 = np.array([-1.5, 2.0])
+
+    res_const = gradient_descent(f, grad, x0, lr=0.12, max_iter=120, tol=1e-6)
+    res_decay = gradient_descent(f, grad, x0, lr=0.25, schedule="decay", max_iter=120, tol=1e-6)
+    res_bt = gradient_descent(f, grad, x0, backtracking=True, max_iter=120, tol=1e-6)
+    res_mom = gradient_descent(f, grad, x0, lr=0.12, momentum=0.7, max_iter=120, tol=1e-6)
+    res_nt = newton_method(f, grad, hess, x0, max_iter=10, tol=1e-8)
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+    # 1. Đường đồng mức & quỹ đạo hội tụ
+    gx = np.linspace(-2.0, 2.0, 150)
+    gy = np.linspace(-1.5, 2.5, 150)
+    XX, YY = np.meshgrid(gx, gy)
+    ZZ = np.zeros_like(XX)
+    for i in range(XX.shape[0]):
+        for j in range(XX.shape[1]):
+            ZZ[i, j] = f(np.array([XX[i, j], YY[i, j]]))
+
+    axes[0].contour(XX, YY, ZZ, levels=20, cmap="viridis", alpha=0.6)
+    for label, res, style in (
+        (f"GD const ({res_const['n_iter']})", res_const, "o-"),
+        (f"GD decay ({res_decay['n_iter']})", res_decay, "x:"),
+        (f"GD backtrack ({res_bt['n_iter']})", res_bt, "s-"),
+        (f"GD momentum ({res_mom['n_iter']})", res_mom, "^-"),
+        (f"Newton ({res_nt['n_iter']})", res_nt, "D--"),
+    ):
+        hx = res["history_x"]
+        axes[0].plot(hx[:, 0], hx[:, 1], style, markersize=3.5, label=label)
+    axes[0].set_title("Đường đồng mức & Quỹ đạo hội tụ")
+    axes[0].set_xlabel("x_1")
+    axes[0].set_ylabel("x_2")
+    axes[0].legend()
+
+    # 2. Vùng chấp nhận LP 2 biến: x1 + x2 <= 12, 2x1 + x2 <= 16, x >= 0
+    x1 = np.linspace(0.0, 10.0, 200)
+    y_upper = np.minimum(12.0 - x1, 16.0 - 2.0 * x1)
+    y_upper = np.maximum(y_upper, 0.0)
+    axes[1].fill_between(x1, 0.0, y_upper, where=(16.0 - 2.0 * x1 >= 0), alpha=0.25, color="tab:green", label="Vùng chấp nhận")
+    axes[1].plot(x1, 12.0 - x1, label="x1 + x2 = 12")
+    axes[1].plot(x1, 16.0 - 2.0 * x1, label="2x1 + x2 = 16")
+    axes[1].scatter([4.0], [8.0], color="red", zorder=5, s=70, label="Tối ưu (4, 8), P=400")
+    axes[1].set_xlim(0, 10)
+    axes[1].set_ylim(0, 14)
+    axes[1].set_title("LP 2 biến: Max 40x1 + 30x2")
+    axes[1].set_xlabel("x_1")
+    axes[1].set_ylabel("x_2")
+    axes[1].legend()
+
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)
 
 
 def plot_ch6_map_vs_mle_and_ci_coverage() -> None:

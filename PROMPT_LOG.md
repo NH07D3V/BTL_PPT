@@ -11,10 +11,10 @@
 | Chương 2 | 4 | 3 | 0 | 1 | 0 | Hoàn tất Ch2: 8/8 core + 4/4 exercises pass (phát hiện CGS mất trực giao `7.07e-1` ở $\epsilon=10^{-8}$, đổi dùng MGS) |
 | Chương 3 | 2 | 2 | 0 | 0 | 0 | Hoàn tất Ch3: 8/8 core + 4/4 exercises pass, sai phân trung tâm tối ưu `1.23e-10` ở $\delta=10^{-5}$ |
 | Chương 4 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch4: 5/5 core + 4/4 exercises pass (1 lỗi test Monte Carlo biến cố hiếm ở N=100k, tăng N=500k đạt `9.38e-4`) |
-| Chương 5 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 5 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch5: 9/9 core + 4/4 exercises pass (1 lỗi test `BFGS` mặc định `gtol=1e-5` dừng sớm hơn Newton giải tích) |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **13** | **11** | **0** | **2** | **1** | |
+| **Tổng cộng** | **15** | **12** | **0** | **3** | **1** | |
 
 ---
 
@@ -195,3 +195,28 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Với biến cố hiếm ($P(+) \approx 4.91\%$), ước lượng xác suất điều kiện $P(\text{bệnh} \mid +)$ chỉ tận dụng được $\sim 4.9\%$ tổng số mẫu sinh ra ($n_+ \approx 4\,910$ ở $N=10^5$), nên sai số chuẩn $1/\sqrt{n_+}$ vẫn còn `0.0056`. Đã mở rộng ngưỡng mô phỏng tới $N = 500\,000$ và cập nhật ngưỡng hợp lý ở test.
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch4_probability/`).
 - **Bài học rút ra (Bước 9):** Khi mô phỏng xác suất hậu nghiệm cho biến cố hiếm, cần tính số mẫu hiệu dụng rơi vào điều kiện thay vì chỉ nhìn tổng $N$.
+
+
+### [Ch5-01] Lõi Chương 5 — Lồi, Quy hoạch tuyến tính, GD/Newton & QP (`src/mlmath/ch5.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt đầy đủ `src/mlmath/ch5.py` (không dùng `scipy.optimize.minimize` hay toán tử `@`), tái sử dụng `mlmath.ch1`–`mlmath.ch3` và kiểm chứng với `tests/test_ch5.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch5_optimization/spec.md`. Cài đặt `check_convexity_sampling`, `check_convexity_hessian`, `solve_lp`, `verify_lp_constraints`, `gradient_descent` (constant/decay/backtracking/momentum + phát hiện phân kỳ), `newton_method` (dùng `solve_linear_gj`), `lagrange_quadratic_equality` (KKT) và `nearest_point_polytope` (Dykstra Projected GD & Frank–Wolfe)."
+- **Kết quả AI:** Dùng `mlmath.ch3.numerical_hessian` + `mlmath.ch2` cho `check_convexity_hessian`; dùng `scipy.optimize.linprog(..., method="highs")` cho `solve_lp` và Frank–Wolfe; cài thuật toán Dykstra giải phép chiếu lên giao các nửa không gian $G x \le h$; cài KKT bằng `mlmath.ch1.solve_linear_gj`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Backtracking Armijo giảm $\eta \leftarrow \beta \eta$ cho đến khi $f(x - \eta g) \le f(x) - \alpha \eta \|g\|_2^2$, đảm bảo đủ độ giảm hàm mục tiêu mà không cần biết trước hằng số Lipschitz $L$; còn với `lagrange_quadratic_equality`, hệ bậc 1 KKT ghép ràng buộc $Ax=b$ vào ma trận vuông $(n+m)\times(n+m)$ để giải một lần bằng `solve_linear_gj`.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch5.py -v` → **9/9 test PASSED** (kiểm tra 6 hàm lồi/không lồi, LP, 4 chế độ GD + phân kỳ khi `lr` lớn, Newton 1 bước với hàm toàn phương, Lagrange KKT và QP đối chiếu `SLSQP`/`BFGS`) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `tests/test_ch5.py`).
+- **Bài học rút ra (Bước 9):** Kiểm tra chặn overflow (`1e12` / `isfinite`) trong vòng lặp GD giúp phát hiện phân kỳ sạch sẽ thay vì trả về `NaN` không kiểm soát.
+
+### [Ch5-02] Đề mẫu, Logistic Regression L2 & Đồ thị đường đồng mức Chương 5 (`exercises.py`, `visualizations.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Giải 4 đề mẫu bài giảng, 2 bài tự đặt (LP + Logistic Regression L2 nối Ch3–Ch5), vẽ đồ thị đường đồng mức + vùng chấp nhận LP và hoàn thiện hồ sơ Chương 5.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch5_optimization/spec.md`. Hoàn thiện `chapters/ch5_optimization/src/exercises.py`, `tests/test_ch5_exercises.py`, vẽ `plot_ch5_gd_contours` trong `notebooks/visualizations.py`, bảng thực nghiệm GD/Newton/phân kỳ và phản biện Chương 5."
+- **Kết quả AI:** Hoàn thiện đủ 4 đề mẫu (nhà xuất bản `64,000`, cắt thanh `283.333`, vận tải mở `64,000`, thuyền tới đảo `(2.5, 1.5)`), 2 bài tự đặt và xuất `docs/ch5_gd_contours.png`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Với bài vận tải mở ($\sum a_i = 1800 > \sum b_j = 1400$), thêm 1 trạm thu giả nhu cầu `400` với chi phí `0` cân bằng tổng cung – cầu mà không làm méo chi phí thực tế; với Logistic Regression L2, `hess_fn` là $H(w) = \frac{1}{n} X^T \operatorname{diag}(p(1-p)) X + \lambda I \succ 0$ nên Newton chỉ mất 4 bước so với 99 bước của GD backtracking.
+- **Kiểm chứng (Bước 6 – Gate 3):** Lần chạy đầu `test_self_posed_ml_logistic_matches_scipy_minimize` báo **FAIL** (`atol=1e-6`, sai khác `2.94e-5`) do oracle `scipy.optimize.minimize(..., method="BFGS")` mặc định dừng sớm tại `gtol=1e-5`; sau khi siết `options={"gtol": 1e-10}`, sai khác còn **`1.46e-08`**, **4/4 test PASSED** → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Oracle `BFGS` không được cấp `gtol` chặt tương xứng với `newton_method(tol=1e-8)`, dẫn đến dừng sớm tại gradient `5.17e-6`. Đồng thời bổ sung thêm đường `GD decay` vào `plot_ch5_gd_contours` để khớp hoàn toàn bảng thực nghiệm.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch5_optimization/`).
+- **Bài học rút ra (Bước 9):** Khi đối chiếu với solver xấp xỉ ngoài làm oracle, cần đặt dung sai hội tụ của oracle nhỏ hơn ít nhất 1–2 bậc so với dung sai assertion.
