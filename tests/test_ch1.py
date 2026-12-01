@@ -4,25 +4,92 @@ import numpy as np
 import pytest
 
 from mlmath.ch1 import (
+    classify_matrix,
     det_laplace,
     det_triangular,
     inverse_adj,
     inverse_gj,
+    mat_add,
+    mat_conjugate_transpose,
     mat_mul,
+    mat_power,
+    mat_transpose,
     matrix_rank,
     solve_linear_gj,
 )
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt mat_mul")
+def test_mat_transpose_and_conjugate_transpose():
+    A_real = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    A_orig = A_real.copy()
+    assert np.allclose(mat_transpose(A_real), A_real.T)
+    assert np.allclose(mat_transpose(mat_transpose(A_real)), A_real)
+    assert np.allclose(mat_conjugate_transpose(A_real), A_real.T)
+    assert np.array_equal(A_real, A_orig)
+
+    A_complex = np.array([[1 + 2j, 3 - 4j], [5 + 0j, -1j]])
+    assert np.allclose(mat_conjugate_transpose(A_complex), A_complex.conj().T)
+
+
+def test_mat_add_oracle_and_errors():
+    rng = np.random.default_rng(1)
+    A = rng.normal(size=(3, 4))
+    B = rng.normal(size=(3, 4))
+    assert np.allclose(mat_add(A, B), A + B)
+    with pytest.raises(ValueError):
+        mat_add(np.ones((2, 3)), np.ones((3, 2)))
+
+
 def test_mat_mul_matches_oracle():
     rng = np.random.default_rng(0)
     A = rng.normal(size=(3, 4))
     B = rng.normal(size=(4, 2))
-    assert np.allclose(mat_mul(A, B), A @ B)
+    prod = mat_mul(A, B)
+    assert np.allclose(prod, A @ B)
+    assert np.allclose(mat_transpose(prod), mat_mul(mat_transpose(B), mat_transpose(A)))
+
+    assert np.allclose(mat_mul([[2.0]], [[3.5]]), [[7.0]])
+    with pytest.raises(ValueError):
+        mat_mul(np.ones((2, 3)), np.ones((2, 2)))
+    with pytest.raises(ValueError):
+        mat_mul(np.ones((3,)), np.ones((3, 1)))
 
 
-@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt det_laplace và det_triangular")
+@pytest.mark.parametrize("k", [0, 1, 2, 5])
+def test_mat_power_oracle_and_errors(k):
+    A = np.array([[2.0, -1.0, 0.0], [0.5, 1.5, 1.0], [0.0, 0.0, -3.0]])
+    assert np.allclose(mat_power(A, k), np.linalg.matrix_power(A, k))
+
+    with pytest.raises(ValueError):
+        mat_power(A, -1)
+    with pytest.raises(ValueError):
+        mat_power(A, True)
+    with pytest.raises(ValueError):
+        mat_power(A, 1.5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        mat_power(np.ones((2, 3)), 2)
+
+
+def test_classify_matrix_cases():
+    rect_echelon = np.array([[1.0, 2.0, 3.0, 4.0], [0.0, 0.0, 5.0, 6.0], [0.0, 0.0, 0.0, 0.0]])
+    c_rect = classify_matrix(rect_echelon)
+    assert c_rect["square"] is False
+    assert c_rect["row_echelon"] is True
+    assert c_rect["identity"] is False
+
+    not_echelon = np.array([[0.0, 0.0, 0.0], [1.0, 2.0, 3.0]])
+    assert classify_matrix(not_echelon)["row_echelon"] is False
+
+    eye3 = np.eye(3)
+    c_eye = classify_matrix(eye3)
+    assert all(c_eye.values())
+
+    herm = np.array([[2.0, 1.0 - 1.0j], [1.0 + 1.0j, 3.0]])
+    c_herm = classify_matrix(herm)
+    assert c_herm["hermitian"] is True
+    assert c_herm["symmetric"] is False
+
+
 @pytest.mark.parametrize("n", [1, 2, 3, 4])
 def test_determinants_match_oracle(n):
     rng = np.random.default_rng(n)
@@ -32,6 +99,20 @@ def test_determinants_match_oracle(n):
     assert np.isclose(det_laplace(A), expected, atol=1e-8)
     assert np.isclose(det_triangular(A), expected, atol=1e-8)
     assert np.isclose(det_triangular(A @ B), det_triangular(A) * det_triangular(B), atol=1e-7)
+    assert np.isclose(det_triangular(A.T), expected, atol=1e-8)
+
+
+def test_determinants_row_swap_and_singular():
+    A_swap = np.array([[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [4.0, 5.0, 6.0]])
+    A_orig = A_swap.copy()
+    expected = float(np.linalg.det(A_swap))
+    assert np.isclose(det_laplace(A_swap), expected)
+    assert np.isclose(det_triangular(A_swap), expected)
+    assert np.array_equal(A_swap, A_orig)
+
+    A_sing = np.array([[1.0, 2.0, 3.0], [2.0, 4.0, 6.0], [1.0, 0.0, 1.0]])
+    assert np.isclose(det_laplace(A_sing), 0.0)
+    assert np.isclose(det_triangular(A_sing), 0.0)
 
 
 @pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")

@@ -7,14 +7,14 @@
 | Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
-| Chương 1 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 1 | 2 | 2 | 0 | 0 | 0 | Cụm 1 & 2 (`classify`, `det_*`): pass 13/13 test |
 | Chương 2 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **1** | **1** | **0** | **0** | **0** | |
+| **Tổng cộng** | **3** | **3** | **0** | **0** | **0** | |
 
 ---
 
@@ -51,3 +51,27 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt, sai số `4.10e-17` (chi tiết xem [flow/pilot_ch0.md](flow/pilot_ch0.md)).
 - **Bài học rút ra (Bước 9):** Khi `spec` ghi rõ ràng buộc chiều, loại ngoại lệ cần ném (`ValueError`) và helper tái sử dụng (`mlmath.utils`), AI sinh code đúng chuẩn ngay lần đầu và không lách luật.
+
+### [Ch1-01] Cụm 1 Chương 1 — 5 phép toán ma trận cơ bản (`mat_transpose`, `mat_conjugate_transpose`, `mat_add`, `mat_mul`, `mat_power`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt 5 phép toán ma trận theo Spec 1.1 trong `src/mlmath/ch1.py`, cấm `@`, `np.dot`, `np.matmul`, `np.einsum`, `.T`, `np.transpose`, `np.linalg.matrix_power`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch1_linear_algebra/spec.md` (Spec 1.1). Cài đặt 5 hàm `mat_transpose`, `mat_conjugate_transpose`, `mat_add`, `mat_mul`, `mat_power` (k = 0 trả về $I_n$, k < 0 raise `ValueError`, lũy thừa nhị phân $O(n^3 \log k)$)... Trước khi viết mã: nêu thuật toán & biên; sau khi viết mã: đề xuất test đối chiếu."
+- **Kết quả AI:** Cài đúng 5 hàm tái sử dụng `mlmath.utils` (`as_float_array`, `as_numeric_array`, `validate_square_matrix`), `mat_conjugate_transpose` gọi lại `mat_transpose`, `mat_power` dùng lũy thừa nhị phân gọi `mat_mul` và chặn riêng `bool` (`True`/`False`).
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** `mat_transpose` đổi chỉ số `(i, j) -> (j, i)`; `mat_conjugate_transpose` lấy liên hợp phức trên bản chuyển vị; `mat_add` kiểm tra cùng shape trước khi cộng để tránh broadcasting ngầm; `mat_mul` dùng 3 vòng lặp tính $c_{ij}=\sum a_{ik}b_{kj}$; `mat_power` phân tích số mũ `k` theo nhị phân để giảm từ $O(k n^3)$ xuống $O(n^3 \log k)$.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch1.py -v` → **7/7 test PASSED** (đối chiếu `A.T`, `A.conj().T`, `A + B`, `A @ B`, `np.linalg.matrix_power(A, k)` cho $k \in \{0,1,2,5\}$, kiểm tra $A^5$ sai số `0.0` và các ca biên `ValueError`) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch1.py`).
+- **Bài học rút ra (Bước 9):** Chặn kiểu `bool` riêng khi kiểm tra `isinstance(k, int)` giúp tránh lỗi ngầm khi người gọi truyền nhầm `True`/`False`.
+
+### [Ch1-02] Cụm 2 Chương 1 — Nhận dạng ma trận & Định thức (`classify_matrix`, `det_laplace`, `det_triangular`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt `classify_matrix` (Spec 1.2), `det_laplace` và `det_triangular` (Spec 1.3) trong `src/mlmath/ch1.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch1_linear_algebra/spec.md` (Spec 1.2 & Spec 1.3)... Cài đặt `classify_matrix`, `det_laplace` $O(n!)$, `det_triangular` $O(n^3)$ (theo dõi dấu $(-1)^s$ khi đổi hàng và chọn partial pivot)..."
+- **Kết quả AI:** Tách helper `_is_row_echelon` cho cả ma trận chữ nhật, tái sử dụng `mat_transpose`/`mat_conjugate_transpose` cho `symmetric`/`hermitian`, tách `_laplace_recursive` cho `det_laplace`, và dùng partial pivoting + theo dõi `sign` cho `det_triangular`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Ở `classify_matrix`, ma trận chữ nhật chỉ xét được `row_echelon` (hàng 0 ở dưới cùng và vị trí phần tử khác 0 đầu tiên tăng chặt), còn các tính chất tam giác/đối xứng/Hermitian yêu cầu vuông. Ở `det_triangular`, đổi 2 hàng làm đổi dấu định thức (`sign = -sign`), còn trừ bội của hàng này vào hàng khác giữ nguyên định thức nên tích đường chéo nhân với `sign` cho đúng $\det(A)$.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch1.py -v` → **13/13 test đã mở PASSED** (đối chiếu `np.linalg.det`, $\det(AB)=\det(A)\det(B)$, ma trận cần đổi hàng, ma trận suy biến, Hermitian phức). Đo benchmark $n=8$: Laplace `62.00 ms` vs Tam giác `0.11 ms` → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch1.py`).
+- **Bài học rút ra (Bước 9):** Khác biệt $O(n!)$ và $O(n^3)$ lộ rõ ngay ở $n=8$ (gấp hơn 560 lần); luôn cần partial pivoting và theo dõi số lần đổi hàng.
