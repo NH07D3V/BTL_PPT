@@ -8,13 +8,13 @@
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
-| Chương 2 | 3 | 3 | 0 | 0 | 0 | Cụm 1–3 (`src/mlmath/ch2.py`): pass 8/8 test |
+| Chương 2 | 4 | 3 | 0 | 1 | 0 | Hoàn tất Ch2: 8/8 core + 4/4 exercises pass (phát hiện CGS mất trực giao `7.07e-1` ở $\epsilon=10^{-8}$, đổi dùng MGS) |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **8** | **7** | **0** | **0** | **1** | |
+| **Tổng cộng** | **9** | **8** | **0** | **1** | **1** | |
 
 ---
 
@@ -135,3 +135,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
 - **Bài học rút ra (Bước 9):** Thuật toán quay Jacobi rất ổn định cho chéo hóa trực giao ma trận đối xứng nhỏ/vừa vì xử lý tự nhiên trị riêng bội mà không cần bước deflation phức tạp.
+
+### [Ch2-04] Đề mẫu, PCA từ đầu, Đồ thị hình cầu đơn vị & Thực nghiệm CGS vs MGS (`exercises.py`, `visualizations.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Hoàn thiện 5 đề mẫu bài giảng, Bài tự đặt 2.1 (không gian đa thức $P_2[x]$), Bài tự đặt 2.2 (PCA từ đầu đối chiếu `sklearn.decomposition.PCA`), và vẽ hình cầu đơn vị chuẩn $\mathbb{R}^2$.
+- **Prompt:**
+  > "(Ủy quyền hoàn thành Chương 2 từ A–Z) Hoàn thiện `chapters/ch2_vector_spaces/src/exercises.py`, `tests/test_ch2_exercises.py`, `plot_ch2_unit_balls` trong `notebooks/visualizations.py`, thực nghiệm mất trực giao CGS vs MGS và hồ sơ `spec.md`, `analysis.md`, `prompts.md`."
+- **Kết quả AI:** Hoàn thiện `self_posed_ml_pca` dùng `mat_transpose`, `mat_mul`, `orthogonal_diagonalize` (không dùng `np.cov`/`sklearn`), hàm vẽ 4 hình cầu đơn vị $p \in \{1, 2, 4, \infty\}$, và 5 đề mẫu + không gian đa thức $P_2[x]$.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** PCA từ đầu chuẩn hóa dữ liệu về trung bình 0, lập ma trận hiệp phương sai $C = \frac{1}{n-1} X_c^T X_c$, chéo hóa trực giao lấy $k$ vector riêng ứng với $k$ trị riêng lớn nhất làm ma trận chiếu $W$ và tái tạo dữ liệu bằng $Z W^T + \bar{X}$.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe chapters/ch2_vector_spaces/tests/test_ch2_exercises.py -v` → **4/4 test PASSED** (PCA khớp `sklearn.decomposition.PCA` về `explained_variance_` và dữ liệu tái tạo với sai số `2.80e-14`; sinh thành công `docs/ch2_unit_balls.png`) → **ĐẠT**.
+- **Nhật ký lỗi & Lưu ý số học (Bước 7):** Thử nghiệm kiểm chứng ma trận Läuchli ($\epsilon = 10^{-8}$) cho thấy Classical Gram–Schmidt (`modified=False`) mất trực giao nặng (`7.07e-01`) do triệt tiêu dấu phẩy động, nên đã chuyển đề mẫu bài giảng sang `modified=True` (sai số giảm còn `1.15e-08`).
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch2_vector_spaces/`).
+- **Bài học rút ra (Bước 9):** Luôn dùng Modified Gram–Schmidt cho các hệ gần phụ thuộc và đối chiếu PCA bằng sai số tái tạo (bất biến với dấu của vector riêng).

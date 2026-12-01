@@ -35,20 +35,21 @@
 ---
 
 ## 2. Đề mẫu từ bài giảng (`chapters/ch2_vector_spaces/src/exercises.py`)
-1. Trực chuẩn hóa $\{(1,1,1), (1,1,0), (0,1,1)\}$ trong $\mathbb{R}^3$.
-2. Tìm ma trận chuyển cơ sở trong $\mathbb{R}^3/\mathbb{R}^4$ và tọa độ vector mới.
-3. Với $f(x, y, z) = (2x, x+y, x-y, x+z)$: chứng minh tuyến tính, lập ma trận, tìm $\operatorname{Im} f, \operatorname{Ker} f$.
-4. Trị riêng, vector riêng và chéo hóa trực giao $B = \begin{pmatrix} 3 & -2 & 0 \\ -2 & 3 & 0 \\ 0 & 0 & 5 \end{pmatrix}$.
-5. Xét tính xác định dương của các ma trận đối xứng $2\times 2$ và $3\times 3$.
+1. Trực chuẩn hóa $\{(1,1,1), (1,1,0), (0,1,1)\}$ trong $\mathbb{R}^3$ (`lecture_sample_1_gram_schmidt`).
+2. Ma trận chuyển cơ sở trong $\mathbb{R}^3$ giữa $B = \begin{pmatrix} 1 & 0 & 1 \\ 0 & 1 & 1 \\ 1 & 1 & 0 \end{pmatrix}$ và $S = \begin{pmatrix} 1 & 1 & 0 \\ 0 & 1 & 1 \\ 0 & 0 & 1 \end{pmatrix}$ tại $[u]_S = (2, -1, 3)^T$ (`lecture_sample_2_change_of_basis`).
+3. Với $f(x, y, z) = (2x, x+y, x-y, x+z)$: lập ma trận chuẩn, tìm $\operatorname{Im} f, \operatorname{Ker} f$ (`rank = 3, nullity = 0`).
+4. Trị riêng $(5, 5, 1)$, vector riêng và chéo hóa trực giao $B = \begin{pmatrix} 3 & -2 & 0 \\ -2 & 3 & 0 \\ 0 & 0 & 5 \end{pmatrix}$, tính $B^4$.
+5. Xét tính xác định dương cho $M_{2,\text{PD}}$, $M_{2,\text{notPD}}$ và $M_{3,\text{PD}}$ bằng Sylvester & Cholesky.
 
 ---
 
 ## 3. Hai bài tập tự đặt
 
-### Bài 2.1 (Cơ bản): `[Cơ sở và ánh xạ tuyến tính trong R^4 hoặc không gian đa thức P_n[x]]`
-- **Đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[...]`
+### Bài 2.1 (Cơ bản): Không gian đa thức $P_2[x]$ và ánh xạ $T(p)(x) = p'(x) + 2p(x)$
+- **Đầu vào cụ thể:** Cơ sở chính tắc $\{1, x, x^2\}$ (đẳng cấu $\mathbb{R}^3$), cơ sở mới $B = \{1, 1+x, 1+x+x^2\}$ (`P = [[1,1,1],[0,1,1],[0,0,1]]`).
+- **Yêu cầu:** Lập ma trận $A_{\text{std}}$, phân tích $\operatorname{Im} T, \operatorname{Ker} T$, đổi cơ sở $A_B = P^{-1} A_{\text{std}} P$.
+- **Đáp án & Oracle đối chiếu:** $\operatorname{rank}=3, \operatorname{nullity}=0$, $\operatorname{tr}(A_B) = \operatorname{tr}(A_{\text{std}}) = 6$.
 
-### Bài 2.2 (Ứng dụng ML): `[PCA từ đầu: ma trận hiệp phương sai -> orthogonal_diagonalize -> chiếu lên k thành phần chính]`
-- **Dữ liệu đầu vào cụ thể:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `sklearn.decomposition.PCA` / `np.linalg.eigh`
+### Bài 2.2 (Ứng dụng ML): PCA từ đầu (`self_posed_ml_pca`)
+- **Dữ liệu đầu vào cụ thể:** Sinh $80$ mẫu trong $\mathbb{R}^4$ (`default_rng(42)`) từ $2$ chiều ẩn cộng nhiễu $\sigma = 0.05$, giảm xuống $k = 2$ thành phần chính bằng `mat_transpose`, `mat_mul`, `orthogonal_diagonalize`.
+- **Đáp án & Oracle đối chiếu:** `sklearn.decomposition.PCA(n_components=2)` (sai số tái tạo $2.80 \times 10^{-14}$).
