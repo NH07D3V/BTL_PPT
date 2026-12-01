@@ -1,0 +1,15 @@
+flowchart TD
+    S1["1. Đặc tả bài toán (spec.md)\nĐầu vào, đầu ra, ký hiệu, ràng buộc, biên"] --> S2["2. Xác lập Oracle kiểm chứng\nTính tay, tính chất toán, hàm thư viện"]
+    S2 --> G1{"Quality Gate 1\nSpec + Oracle đủ rõ?"}
+    G1 -- "Chưa đủ" --> S1
+    G1 -- "Đạt" --> S3["3. Thiết kế Prompt có ngữ cảnh\nKèm RULES.md + spec + yêu cầu từng bước"]
+    S3 --> S4["4. Sinh mã theo bước nhỏ\nChỉ 1 hàm/nhóm hàm nhỏ, ghi log"]
+    S4 --> S5["5. Đọc - Hiểu - Tự giải thích\nĐối chiếu từng dòng với công thức toán"]
+    S5 --> G2{"Quality Gate 2\nGiải thích được 100%?"}
+    G2 -- "Chưa hiểu / AI viết sai ý" --> S3
+    G2 -- "Hiểu rõ" --> S6["6. Kiểm chứng tự động & Độc lập\nUnit test, Oracle, biên, sai số số học"]
+    S6 --> G3{"Quality Gate 3\nPass hết test & sai số đạt?"}
+    G3 -- "Lỗi / Sai số lớn" --> S7["7. Gỡ lỗi & Lặp\nTái hiện tối thiểu + kỳ vọng đúng + nguyên nhân gốc"]
+    S7 --> S3
+    G3 -- "Đạt" --> S8["8. Tái cấu trúc, Docstring & Commit\nLàm sạch mã, cập nhật docs, git commit nhỏ"]
+    S8 --> S9["9. Phản tư & Cập nhật Prompt Log\nGhi bài học, lỗi AI vào PROMPT_LOG.md"]

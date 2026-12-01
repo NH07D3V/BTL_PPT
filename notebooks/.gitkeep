@@ -1,0 +1,6 @@
+# Thư mục lưu Jupyter Notebooks (.ipynb) hoặc script vẽ biểu đồ trực quan:
+# - Ch2: Hình cầu đơn vị các chuẩn p = 1, 2, 4, inf trong R^2; PCA
+# - Ch3: Sai số numerical_gradient theo delta trên thang log; Taylor bậc 1 & 2
+# - Ch4: Histogram phân phối chuẩn/mũ, Luật số lớn & Xấp xỉ chuẩn
+# - Ch5: Đường đồng mức & quỹ đạo Gradient Descent / Newton; vùng chấp nhận LP 2 biến
+# - Ch6: Độ phủ khoảng tin cậy, so sánh MLE vs MAP khi n tăng
