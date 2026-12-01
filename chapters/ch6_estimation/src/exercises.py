@@ -221,3 +221,28 @@ def self_posed_ml_gaussian_classifier() -> dict[str, Any]:
         "train_acc": train_acc,
         "test_acc": test_acc,
     }
+
+
+def mle_convergence_rate_experiment() -> list[dict[str, float]]:
+    """Kiểm chứng thực nghiệm sai số RMSE của ước lượng MLE giảm theo tốc độ O(1/sqrt(n))."""
+    rng = np.random.default_rng(77)
+    true_mu, true_sigma = 4.0, 2.0
+    n_repeats = 400
+    rows: list[dict[str, float]] = []
+    for n in (50, 200, 800, 3200):
+        sq_errs = np.empty(n_repeats, dtype=np.float64)
+        for i in range(n_repeats):
+            sample = rng.normal(loc=true_mu, scale=true_sigma, size=n)
+            mu_hat, _ = mle_normal_1d(sample)
+            sq_errs[i] = (mu_hat - true_mu) ** 2
+        rmse = math.sqrt(float(np.mean(sq_errs)))
+        theoretical = true_sigma / math.sqrt(float(n))
+        rows.append(
+            {
+                "n": float(n),
+                "rmse_empirical": rmse,
+                "rmse_theoretical": theoretical,
+                "ratio_emp_to_theory": rmse / theoretical,
+            }
+        )
+    return rows

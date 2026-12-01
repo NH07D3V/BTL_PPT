@@ -21,10 +21,17 @@ Thí nghiệm tối ưu hàm toàn phương $f(x) = \frac{1}{2}x^T A x - b^T x$ 
 - `newton_method(tol=1e-8)`: hội tụ sau **4 vòng**, loss = `0.536578333894`, `x_opt = [0.34096891, 1.09016976, -0.74941277]`.
 - Đối chiếu oracle `scipy.optimize.minimize(..., method="BFGS", options={"gtol": 1e-10})`: sai khác tham số tối đa chỉ **`1.46e-08`**.
 
-### Kết quả 4 đề mẫu bài giảng
-1. **Nhà xuất bản:** `x = [800, 0, 0, 600]`, tổng chi phí nhỏ nhất **`64,000`** nghìn đồng.
-2. **Cắt thanh 100cm:** phương án LP liên tục tối ưu gồm `15` thanh kiểu $P_1$ ($2\times 45$) và `13.333` thanh kiểu $P_3$ ($3\times 30$), tổng phần dư nhỏ nhất **`283.333`** cm.
-3. **Vận tải mở:** cung `1800` $>$ cầu `1400` $\Rightarrow$ thêm trạm thu giả $E$ nhu cầu `400`, cước `0`; thu được `x = [800, 0, 200, 0, 600, 200]`, tổng chi phí thực tế vẫn là **`64,000`** nghìn đồng.
+### Kết quả 4 đề mẫu bài giảng & Đưa bài LP về dạng chuẩn ($Ax = b, x \ge 0$)
+1. **Nhà xuất bản (LP chuẩn bằng biến bù slack):**
+   - Biến quyết định $x = (x_1, x_2, x_3, x_4)^T \ge 0$ lần lượt là lượng chuyển $C\to A, C\to B, D\to A, D\to B$, hàm mục tiêu $\min c^T x = 50x_1 + 80x_2 + 100x_3 + 40x_4$.
+   - Thêm 2 biến bù tồn kho $s_1, s_2 \ge 0$ (cước `0`) để đưa bất đẳng thức tồn kho về đúng **dạng chuẩn** $A \tilde{x} = b, \tilde{x} = (x_1, x_2, x_3, x_4, s_1, s_2)^T \ge 0$:
+     $$x_1 + x_2 + s_1 = 1000,\quad x_3 + x_4 + s_2 = 800,\quad x_1 + x_3 = 800,\quad x_2 + x_4 = 600.$$
+   - Nghiệm tối ưu: `x = [800, 0, 0, 600]` ($s_1 = 200, s_2 = 200$), tổng chi phí nhỏ nhất **`64,000`** nghìn đồng (khớp tính tay).
+2. **Cắt thanh 100cm (LP chuẩn bằng biến dư surplus):**
+   - Ba kiểu cắt $P_1(2\times 45\text{ dư }10)$, $P_2(1\times 45 + 1\times 30\text{ dư }25)$, $P_3(3\times 30\text{ dư }10)$; tối thiểu hóa tổng phần dư $10x_1 + 25x_2 + 10x_3$.
+   - Thêm 2 biến dư $e_1, e_2 \ge 0$ để đưa ràng buộc $2x_1 + x_2 \ge 30, x_2 + 3x_3 \ge 40$ về dạng chuẩn $2x_1 + x_2 - e_1 = 30$, $x_2 + 3x_3 - e_2 = 40$, $x, e \ge 0$.
+   - Phương án LP liên tục tối ưu gồm `15` thanh kiểu $P_1$ và `13.333` thanh kiểu $P_3$ ($e_1 = e_2 = 0$), tổng phần dư nhỏ nhất **`283.333`** cm (`feasible=True`).
+3. **Vận tải mở:** cung `1800` $>$ cầu `1400` $\Rightarrow$ thêm trạm thu giả $E$ nhu cầu `400`, cước `0` đưa thẳng về dạng chuẩn cân bằng $A_{eq} x = b_{eq}, x \ge 0$; thu được `x = [800, 0, 200, 0, 600, 200]`, tổng chi phí thực tế vẫn là **`64,000`** nghìn đồng.
 4. **Thuyền `(5, 4)` tới đảo `{x1+x2<=4, x1<=3, x>=0}`:** Projected GD (Dykstra) và Frank–Wolfe cùng hội tụ sau **2 bước** tới `(2.5, 1.5)` với khoảng cách tối thiểu `3.535534` ($= 5/\sqrt{2}$).
 
 ---

@@ -27,7 +27,18 @@ Tất cả đều hội tụ sát mức tin cậy lý thuyết `0.95`.
 | 1,000 | 750 | `0.7500` | `0.7480` | `0.7450` | `0.7500` |
 | 5,000 | 3,750 | `0.7500` | `0.7496` | `0.7490` | `0.7500` |
 
-### D. Đề mẫu & Ứng dụng ML
+### D. Tốc độ hội tụ $O(1/\sqrt{n})$ của ước lượng MLE (`mle_convergence_rate_experiment`, $\sigma=2$, 400 lần lặp)
+
+| Cỡ mẫu $n$ | RMSE thực nghiệm $\hat{\mu}_{\text{MLE}}$ | Lý thuyết $\sigma / \sqrt{n}$ | Tỷ lệ Thực nghiệm / Lý thuyết |
+|---:|---:|---:|---:|
+| 50 | `0.2779` | `0.2828` | `0.983` |
+| 200 | `0.1418` | `0.1414` | `1.003` |
+| 800 | `0.0699` | `0.0707` | `0.988` |
+| 3,200 | `0.0372` | `0.0354` | `1.053` |
+
+Mỗi lần tăng cỡ mẫu $n$ gấp $4\times$, sai số RMSE giảm gần đúng $2\times$, xác nhận quy luật hội tụ $O(1/\sqrt{n})$.
+
+### E. Đề mẫu & Ứng dụng ML
 - **365 hộ gia đình:** $\bar{x} = 21.4795$, $S^2 = 25.6468$ ($\sigma = 5.0643$), $S'^2 = 25.7173$ ($s = 5.0712$), KTC 95% cho $\mu$: `(20.9575, 22.0014)`, KTC 95% cho $\sigma^2$: `(22.3548, 29.9042)`.
 - **OLS đơn (6 điểm):** $\hat{y} = 0.0800 + 1.9771 x$.
 - **MLE Suite (công thức đóng vs Ch5 GD cực tiểu hóa NLL):** Chuẩn `(4.546298, 1.918641)`, Nhị thức `0.700000`, Poisson `3.250000`, Mũ `1.835686` (khớp nhau tới `1e-5`–`1e-9`).

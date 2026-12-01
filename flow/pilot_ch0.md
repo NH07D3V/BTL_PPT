@@ -36,7 +36,6 @@ AI trình bày công thức, các bước thuật toán $O(mpn)$ và rủi ro sh
 ### Bước 5: Đọc – Hiểu – Giải thích bằng lời mình (Quality Gate 2)
 - `as_float_array(A, ndim=2)` giúp kiểm tra mảng đủ 2 chiều, không rỗng, không chứa `NaN/Inf` và copy ra mảng `float64` mới để không làm biến đổi dữ liệu gốc của người dùng.
 - Sau khi kiểm tra điều kiện tương thích chiều `p_a == p_b`, mỗi phần tử `result[i, j]` chính là tích vô hướng của hàng thứ `i` của `A` và cột thứ `j` của `B`, tính bằng vòng lặp `k` cộng dồn hoàn toàn thủ công (đã kiểm tra không có `@`, `np.dot`, `np.matmul`).
-*(Ghi chú: thành viên phụ trách cần tự đọc lại 3 vòng lặp để sẵn sàng giải thích miệng khi vấn đáp).*
 
 ### Bước 6 & 7: Kiểm chứng & Gỡ lỗi (Quality Gate 3)
 - Chạy `.\.venv\Scripts\pytest.exe tests/test_pilot.py -v`: **6/6 test PASSED trong 0.09s** (`test_pilot_matmul_hand_calculated`, 3 case `test_pilot_matmul_matches_numpy_oracle`, `test_pilot_matmul_algebraic_properties`, `test_pilot_matmul_invalid_shapes_and_values`).
@@ -44,7 +43,7 @@ AI trình bày công thức, các bước thuật toán $O(mpn)$ và rủi ro sh
 - Lỗi gặp phải ở lần 1: **Không có lỗi logic** (đã rà soát đủ biên từ Bước 1–2 nhờ `utils.as_float_array`).
 
 ### Bước 8 & 9: Hoàn thiện, Commit & Phản tư Pilot
-- **Mã commit Pilot:** `[Sẽ điền hash sau khi chạy git commit bước này]`
+- **Mã commit Pilot:** `1db8528` (`feat(pilot): hoàn thành A7 Pilot pilot_matmul, chạy pytest pass và cập nhật thông tin thành viên`)
 - **Bài học rút ra cho Phần B:**
   1. Khóa chặt quy ước `ndim=2` và tái sử dụng `mlmath.utils` ngay từ `spec` giúp AI không quên xử lý mảng 1D/rỗng/`NaN`.
   2. Tách quy trình thành **Prompt trước → Đọc hiểu duyệt Gate 2 → Ghi file & Chạy test Gate 3** giúp kiểm soát hoàn toàn code sinh ra thay vì copy mù quáng.

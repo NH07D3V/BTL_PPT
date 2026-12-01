@@ -9,6 +9,7 @@ from chapters.ch6_estimation.src.exercises import (
     lecture_sample_2_ols_line,
     lecture_sample_3_mle_suite,
     lecture_sample_4_map_beta_bernoulli,
+    mle_convergence_rate_experiment,
     self_posed_basic_ci_coverage,
     self_posed_ml_gaussian_classifier,
 )
@@ -77,3 +78,11 @@ def test_plot_ch6_generates_png(tmp_path: Path):
     out = tmp_path / "ch6_map_mle_ci.png"
     plot_ch6_map_vs_mle_and_ci_coverage(save_path=str(out), show=False)
     assert out.exists() and out.stat().st_size > 1000
+
+
+def test_mle_rmse_decays_as_inverse_sqrt_n():
+    rows = mle_convergence_rate_experiment()
+    # Mỗi lần n tăng 4x, sai số RMSE giảm khoảng 2x và bám sát sigma/sqrt(n)
+    for row in rows:
+        assert 0.85 <= row["ratio_emp_to_theory"] <= 1.15
+    assert rows[0]["rmse_empirical"] > rows[1]["rmse_empirical"] > rows[2]["rmse_empirical"] > rows[3]["rmse_empirical"]
