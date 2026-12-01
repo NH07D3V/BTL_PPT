@@ -8,13 +8,13 @@
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
-| Chương 2 | 2 | 2 | 0 | 0 | 0 | Cụm 1–2 (`change_of_basis`, `gram_schmidt`, `linear_map_*`): pass 6/6 test |
+| Chương 2 | 3 | 3 | 0 | 0 | 0 | Cụm 1–3 (`src/mlmath/ch2.py`): pass 8/8 test |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **7** | **6** | **0** | **0** | **1** | |
+| **Tổng cộng** | **8** | **7** | **0** | **0** | **1** | |
 
 ---
 
@@ -123,3 +123,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
 - **Bài học rút ra (Bước 9):** Luôn kiểm tra đẳng thức tọa độ $B[u]_B = S[u]_S$ để chắc chắn không ngược chiều $P(B \to S)$ với $P(S \to B)$.
+
+### [Ch2-03] Cụm 3 Chương 2 — Trị riêng, Chéo hóa trực giao, Sylvester & Cholesky (`matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize`, `matrix_power_via_diag`, `is_positive_definite_sylvester`, `cholesky_decomp`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Hoàn thiện nốt 7 hàm Spec 2.5 trong `src/mlmath/ch2.py` theo ủy quyền hoàn thành trọn Chương 2 của người dùng, cấm dùng `np.linalg.eig/eigh/cholesky/qr`.
+- **Prompt:**
+  > "(Ủy quyền hoàn thành Chương 2 từ A–Z) Cài đặt 7 hàm Spec 2.5: `matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize`, `matrix_power_via_diag`, `is_positive_definite_sylvester`, `cholesky_decomp` trong `src/mlmath/ch2.py` và kiểm chứng bằng `tests/test_ch2.py`."
+- **Kết quả AI:** Dùng thuật toán Faddeev–LeVerrier cho đa thức đặc trưng $\det(\lambda I - A)$, thuật toán quay Jacobi đối xứng cho `orthogonal_diagonalize` (xử lý được cả trị riêng bội), `det_triangular` cho tiêu chuẩn Sylvester, và Cholesky hỗ trợ cả ma trận thực lẫn Hermitian phức.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Phép quay Jacobi triệt tiêu dần phần tử ngoài đường chéo lớn nhất bằng các ma trận quay trực giao $G(p, q, \theta)$ nên luôn bảo toàn tính đối xứng và tính trực giao $P^T P = I$, kể cả khi có trị riêng lặp (như $\lambda = 5$ bội 2 của ma trận $B$). Cholesky phân tích trực tiếp $A = L L^H$ theo từng hàng từ trên xuống dựa trên tổng tích các phần tử đã tính.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch2.py -v` → **8/8 test PASSED** (`0` skipped; khớp `np.linalg.eigh`, `np.poly`, `np.linalg.cholesky`, `np.linalg.matrix_power` và bắt đúng `ValueError` cho ma trận không đối xứng / không xác định dương) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
+- **Bài học rút ra (Bước 9):** Thuật toán quay Jacobi rất ổn định cho chéo hóa trực giao ma trận đối xứng nhỏ/vừa vì xử lý tự nhiên trị riêng bội mà không cần bước deflation phức tạp.

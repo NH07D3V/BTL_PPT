@@ -6,7 +6,9 @@ import pytest
 from mlmath.ch2 import (
     change_map_basis,
     change_of_basis_matrix,
+    characteristic_poly_coeffs,
     cholesky_decomp,
+    eigenspace_basis,
     extract_basis,
     frobenius_norm,
     gram_schmidt,
@@ -15,6 +17,8 @@ from mlmath.ch2 import (
     is_positive_definite_sylvester,
     linear_map_analysis,
     linear_map_matrix,
+    matrix_power_via_diag,
+    matrix_trace,
     orthogonal_diagonalize,
     vec_norm_2,
     vec_norm_inf,
@@ -133,7 +137,6 @@ def test_rank_nullity_lecture_map():
     assert np.allclose(A_prime, np.linalg.inv(P) @ A_sq @ P)
 
 
-@pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt orthogonal_diagonalize")
 def test_orthogonal_diagonalize_lecture_B():
     B = np.array([[3.0, -2.0, 0.0], [-2.0, 3.0, 0.0], [0.0, 0.0, 5.0]])
     P, evals = orthogonal_diagonalize(B)
@@ -143,14 +146,36 @@ def test_orthogonal_diagonalize_lecture_B():
     assert np.allclose(np.sort(evals), np.sort(evals_oracle), atol=1e-8)
     for i in range(3):
         assert np.allclose(B @ P[:, i], evals[i] * P[:, i], atol=1e-8)
-    assert np.isclose(np.sum(evals), np.trace(B))
+    assert np.isclose(np.sum(evals), matrix_trace(B))
     assert np.isclose(np.prod(evals), np.linalg.det(B))
 
+    # Đa thức đặc trưng và không gian riêng ứng với trị riêng bội 5
+    coeffs = characteristic_poly_coeffs(B)
+    assert np.allclose(coeffs, np.poly(B), atol=1e-8)
+    basis_5 = eigenspace_basis(B, 5.0)
+    assert basis_5.shape[1] == 2
+    assert np.allclose((B - 5.0 * np.eye(3)) @ basis_5, 0.0)
 
-@pytest.mark.skip(reason="TODO (Ch2): Bỏ skip sau khi cài đặt Sylvester & Cholesky")
+    # Lũy thừa A^k qua chéo hóa
+    assert np.allclose(matrix_power_via_diag(B, 4), np.linalg.matrix_power(B, 4), atol=1e-6)
+    with pytest.raises(ValueError):
+        orthogonal_diagonalize(np.array([[1.0, 2.0], [0.0, 1.0]]))
+
+
 def test_cholesky_and_sylvester():
     A = np.array([[4.0, 2.0, -2.0], [2.0, 10.0, 2.0], [-2.0, 2.0, 6.0]])
     assert is_positive_definite_sylvester(A) is True
     L = cholesky_decomp(A)
     assert np.allclose(L, np.linalg.cholesky(A))
     assert np.allclose(L @ L.T, A)
+
+    # Ma trận Hermitian phức xác định dương
+    H = np.array([[4.0, 1.0 - 1.0j], [1.0 + 1.0j, 3.0]])
+    L_h = cholesky_decomp(H)
+    assert np.allclose(L_h @ L_h.conj().T, H)
+
+    # Không xác định dương
+    not_pd = np.array([[1.0, 2.0], [2.0, 1.0]])
+    assert is_positive_definite_sylvester(not_pd) is False
+    with pytest.raises(ValueError):
+        cholesky_decomp(not_pd)

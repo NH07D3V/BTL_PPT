@@ -12,7 +12,15 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from mlmath.ch1 import inverse_gj, mat_mul, rref
+from mlmath.ch1 import (
+    det_triangular,
+    inverse_gj,
+    mat_add,
+    mat_conjugate_transpose,
+    mat_mul,
+    mat_transpose,
+    rref,
+)
 from mlmath.utils import as_float_array, as_numeric_array, validate_square_matrix, validate_vector
 
 
@@ -323,13 +331,31 @@ def change_map_basis(A: ArrayLike, P: ArrayLike, tol: float = 1e-12) -> NDArray[
 
 
 def matrix_trace(A: ArrayLike) -> float:
-    """Tính vết ma trận vuông tr(A) = sum_i a_ii."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt matrix_trace.")
+    """Tính vết ma trận vuông tr(A) = sum_{i=0}^{n-1} a_{ii}."""
+    mat = validate_square_matrix(A, name="A")
+    return float(sum(float(mat[i, i]) for i in range(mat.shape[0])))
 
 
 def characteristic_poly_coeffs(A: ArrayLike) -> NDArray[np.float64]:
-    """Tìm hệ số đa thức đặc trưng det(A - lambda*I) hoặc det(lambda*I - A) (quy ước rõ trong spec)."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt characteristic_poly_coeffs.")
+    """Tìm hệ số đa thức đặc trưng p(lambda) = det(lambda*I - A) = sum c_k lambda^k.
+
+    Sử dụng thuật toán Faddeev-LeVerrier, trả về mảng shape (n+1,) theo thứ tự
+    bậc giảm dần [1.0, c_{n-1}, ..., c_0] (tương thích trực tiếp với `np.poly(A)` và `np.roots`).
+    """
+    mat = validate_square_matrix(A, name="A")
+    n = mat.shape[0]
+    coeffs = np.zeros(n + 1, dtype=np.float64)
+    coeffs[0] = 1.0
+    M_prev = np.zeros((n, n), dtype=np.float64)
+    eye_n = np.eye(n, dtype=np.float64)
+
+    for k in range(1, n + 1):
+        M_curr = mat_add(mat_mul(mat, M_prev), coeffs[k - 1] * eye_n)
+        AM = mat_mul(mat, M_curr)
+        coeffs[k] = -matrix_trace(AM) / float(k)
+        M_prev = M_curr
+
+    return coeffs
 
 
 def eigenspace_basis(
@@ -338,31 +364,142 @@ def eigenspace_basis(
     tol: float = 1e-9,
 ) -> NDArray[np.float64]:
     """Tìm cơ sở của không gian riêng N_lambda = Ker(A - lambda * I)."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt eigenspace_basis.")
+    mat = validate_square_matrix(A, name="A")
+    n = mat.shape[0]
+    shifted = mat - float(eigenvalue) * np.eye(n, dtype=np.float64)
+    return linear_map_analysis(shifted, tol=tol)["ker_basis"]
 
 
 def orthogonal_diagonalize(
     A: ArrayLike,
-    tol: float = 1e-9,
+    tol: float = 1e-11,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Chéo hóa trực giao ma trận đối xứng thực A = P D P^T (với P^T P = I).
+    """Chéo hóa trực giao ma trận đối xứng thực A = P D P^T (P^T P = I) bằng phép quay Jacobi.
 
     Returns:
-        (P, evals): Ma trận trực giao P (n x n) và vector trị riêng giảm dần hoặc tăng dần (n,).
+        (P, evals): Ma trận trực giao P shape (n, n) và vector trị riêng sắp giảm dần shape (n,).
+
+    Raises:
+        ValueError: Nếu A không vuông hoặc không đối xứng thực.
+
+    Complexity:
+        Time: O(n^3) mỗi sweep, xử lý tốt cả trường hợp có trị riêng bội.
     """
-    raise NotImplementedError("TODO (Ch2): Cài đặt orthogonal_diagonalize.")
+    mat = validate_square_matrix(A, name="A")
+    if not np.allclose(mat, mat_transpose(mat), atol=1e-9):
+        raise ValueError("Ma trận phải đối xứng thực mới chéo hóa trực giao được.")
+
+    n = mat.shape[0]
+    S = 0.5 * mat_add(mat, mat_transpose(mat))
+    V = np.eye(n, dtype=np.float64)
+
+    if n == 1:
+        return V, np.array([float(S[0, 0])], dtype=np.float64)
+
+    max_iters = 100 * n * n
+    for _ in range(max_iters):
+        p, q = 0, 1
+        max_off = 0.0
+        for i in range(n):
+            for j in range(i + 1, n):
+                val = abs(float(S[i, j]))
+                if val > max_off:
+                    max_off = val
+                    p, q = i, j
+
+        if max_off <= tol:
+            break
+
+        app = float(S[p, p])
+        aqq = float(S[q, q])
+        apq = float(S[p, q])
+        tau = (aqq - app) / (2.0 * apq)
+        sign_tau = 1.0 if tau >= 0.0 else -1.0
+        t = sign_tau / (abs(tau) + float(np.sqrt(1.0 + tau * tau)))
+        c = 1.0 / float(np.sqrt(1.0 + t * t))
+        s = t * c
+
+        for k in range(n):
+            if k != p and k != q:
+                skp = float(S[k, p])
+                skq = float(S[k, q])
+                S[k, p] = S[p, k] = c * skp - s * skq
+                S[k, q] = S[q, k] = s * skp + c * skq
+
+        S[p, p] = app - t * apq
+        S[q, q] = aqq + t * apq
+        S[p, q] = S[q, p] = 0.0
+
+        for k in range(n):
+            vkp = float(V[k, p])
+            vkq = float(V[k, q])
+            V[k, p] = c * vkp - s * vkq
+            V[k, q] = s * vkp + c * vkq
+
+    raw_evals = np.array([float(S[i, i]) for i in range(n)], dtype=np.float64)
+    order = np.argsort(raw_evals)[::-1]
+    evals = raw_evals[order]
+    P = np.array(V[:, order], dtype=np.float64, copy=True)
+    return P, evals
 
 
 def matrix_power_via_diag(A: ArrayLike, k: int) -> NDArray[np.float64]:
-    """Tính A^k = P D^k P^{-1} cho ma trận chéo hóa được."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt matrix_power_via_diag.")
+    """Tính A^k = P D^k P^{-1} cho ma trận đối xứng chéo hóa được."""
+    if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
+        raise ValueError(f"Số mũ k phải là số nguyên, nhận được: {k!r}.")
+    P, evals = orthogonal_diagonalize(A)
+    k_int = int(k)
+    if k_int < 0 and np.any(np.abs(evals) <= 1e-12):
+        raise ValueError("Không thể tính lũy thừa âm vì ma trận có trị riêng bằng 0.")
+    d_pow = np.diag(evals ** k_int)
+    return mat_mul(mat_mul(P, d_pow), inverse_gj(P))
 
 
 def is_positive_definite_sylvester(A: ArrayLike, tol: float = 1e-12) -> bool:
-    """Kiểm tra ma trận đối xứng thực có xác định dương bằng tiêu chuẩn Sylvester (định thức con chính > 0)."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt is_positive_definite_sylvester.")
+    """Kiểm tra ma trận đối xứng thực có xác định dương bằng tiêu chuẩn Sylvester."""
+    if tol < 0:
+        raise ValueError(f"Ngưỡng tol phải >= 0, nhận được: {tol}.")
+    mat = validate_square_matrix(A, name="A")
+    if not np.allclose(mat, mat_transpose(mat), atol=1e-9):
+        return False
+    n = mat.shape[0]
+    for k in range(1, n + 1):
+        minor = mat[:k, :k]
+        if det_triangular(minor, tol=tol * 1e-3) <= tol:
+            return False
+    return True
 
 
 def cholesky_decomp(A: ArrayLike, tol: float = 1e-12) -> NDArray[Any]:
-    """Khai triển Cholesky A = L L^H (hoặc L L^T với ma trận thực) cho ma trận xác định dương."""
-    raise NotImplementedError("TODO (Ch2): Cài đặt cholesky_decomp.")
+    """Khai triển Cholesky A = L L^H (hoặc L L^T với ma trận thực) cho ma trận xác định dương.
+
+    Args:
+        A: Ma trận vuông đối xứng thực hoặc Hermitian xác định dương, shape (n, n).
+        tol: Ngưỡng kiểm tra giá trị căn bậc hai dương.
+
+    Returns:
+        Ma trận tam giác dưới L shape (n, n) sao cho L @ L^H = A.
+
+    Raises:
+        ValueError: Nếu A không đối xứng/Hermitian hoặc không xác định dương.
+
+    Complexity:
+        Time: O(n^3), Space: O(n^2).
+    """
+    mat = validate_square_matrix(A, allow_complex=True, name="A")
+    if not np.allclose(mat, mat_conjugate_transpose(mat), atol=1e-9):
+        raise ValueError("Ma trận phải đối xứng thực hoặc Hermitian để khai triển Cholesky.")
+
+    n = mat.shape[0]
+    L = np.zeros((n, n), dtype=mat.dtype)
+    for i in range(n):
+        for j in range(i + 1):
+            acc = sum(L[i, k] * np.conj(L[j, k]) for k in range(j))
+            if i == j:
+                diag_val = float(np.real(mat[i, i] - acc))
+                if diag_val <= tol:
+                    raise ValueError("Ma trận không xác định dương (phần tử dưới căn <= 0).")
+                L[i, j] = np.sqrt(diag_val)
+            else:
+                L[i, j] = (mat[i, j] - acc) / L[j, j]
+    return L
