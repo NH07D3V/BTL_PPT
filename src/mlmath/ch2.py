@@ -14,12 +14,17 @@ from numpy.typing import ArrayLike, NDArray
 
 
 def is_linearly_independent(vectors: ArrayLike, tol: float = 1e-12) -> bool:
-    """Kiểm tra hệ vector (các hàng hoặc cột được quy ước rõ trong spec) có độc lập tuyến tính."""
+    """Kiểm tra hệ vector (quy ước mỗi cột là 1 vector, shape (m, k)) có độc lập tuyến tính."""
     raise NotImplementedError("TODO (Ch2): Cài đặt is_linearly_independent.")
 
 
+def vector_system_rank(vectors: ArrayLike, tol: float = 1e-12) -> int:
+    """Tính hạng (số chiều không gian sinh) của một hệ vector (shape (m, k))."""
+    raise NotImplementedError("TODO (Ch2): Cài đặt vector_system_rank.")
+
+
 def extract_basis(vectors: ArrayLike, tol: float = 1e-12) -> NDArray[np.float64]:
-    """Trích cơ sở từ một hệ sinh (trả về ma trận chứa các vector cơ sở độc lập tuyến tính)."""
+    """Trích cơ sở từ một hệ sinh (trả về ma trận các cột cơ sở độc lập tuyến tính)."""
     raise NotImplementedError("TODO (Ch2): Cài đặt extract_basis.")
 
 
@@ -73,6 +78,14 @@ def gram_schmidt(
     để so sánh mất mát trực giao trong câu hỏi phản biện.
     """
     raise NotImplementedError("TODO (Ch2): Cài đặt gram_schmidt.")
+
+
+def linear_map_matrix(
+    f: Any,
+    domain_dim: int,
+) -> NDArray[np.float64]:
+    """Từ ánh xạ tuyến tính f: R^n -> R^m lập ma trận A của f trong cặp cơ sở chính tắc (cột j = f(e_j))."""
+    raise NotImplementedError("TODO (Ch2): Cài đặt linear_map_matrix.")
 
 
 def linear_map_analysis(A: ArrayLike, tol: float = 1e-12) -> dict[str, Any]:

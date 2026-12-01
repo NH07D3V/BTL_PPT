@@ -105,6 +105,20 @@ def grad_det(X: ArrayLike) -> NDArray[np.float64]:
     raise NotImplementedError("TODO (Ch3): Cài đặt grad_det.")
 
 
+# Bảng đạo hàm cơ bản (>= 8 công thức) để test tự động trong tests/test_ch3.py
+DERIVATIVE_TABLE_NAMES: tuple[str, ...] = (
+    "linear: a^T x",
+    "linear_map: A x",
+    "quadratic: x^T A x",
+    "least_squares: ||Ax - b||_2^2",
+    "trace_AX: tr(AX)",
+    "trace_XTAX: tr(X^T A X)",
+    "bilinear_matrix: a^T X b",
+    "frobenius_sq: ||X||_F^2",
+    "determinant: det(X)",
+)
+
+
 # --- Quy tắc tích, Quy tắc chuỗi, Khai triển Taylor & Đạo hàm ứng dụng ML ---
 
 def chain_rule_jacobian(

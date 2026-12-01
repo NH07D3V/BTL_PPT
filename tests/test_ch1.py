@@ -27,9 +27,20 @@ def test_mat_mul_matches_oracle():
 def test_determinants_match_oracle(n):
     rng = np.random.default_rng(n)
     A = rng.normal(size=(n, n))
+    B = rng.normal(size=(n, n))
     expected = float(np.linalg.det(A))
     assert np.isclose(det_laplace(A), expected, atol=1e-8)
     assert np.isclose(det_triangular(A), expected, atol=1e-8)
+    assert np.isclose(det_triangular(A @ B), det_triangular(A) * det_triangular(B), atol=1e-7)
+
+
+@pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt inverse_gj")
+def test_inverse_near_singular_condition_error():
+    eps = 1e-6
+    A = np.array([[1.0, 1.0], [1.0, 1.0 + eps]])
+    inv_A = inverse_gj(A)
+    err = float(np.linalg.norm(A @ inv_A - np.eye(2)))
+    assert err < 1e-4
 
 
 @pytest.mark.skip(reason="TODO (Ch1): Bỏ skip sau khi cài đặt matrix_rank")

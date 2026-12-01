@@ -99,7 +99,12 @@ def ols_polynomial(
     y: ArrayLike,
     degree: int,
 ) -> NDArray[np.float64]:
-    """Hồi quy đa thức bậc `degree` bằng ma trận Vandermonde và `ols_multivariate`."""
+    """Hồi quy đa thức bậc `degree`: y ≈ c_0 + c_1 x + ... + c_d x^d.
+
+    Returns:
+        Hệ số shape (degree + 1,) theo thứ tự bậc tăng dần [c_0, c_1, ..., c_d]
+        (khi đối chiếu `np.polyfit(x, y, degree)` cần đảo ngược `[::-1]`).
+    """
     raise NotImplementedError("TODO (Ch6): Cài đặt ols_polynomial.")
 
 

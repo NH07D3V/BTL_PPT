@@ -1,25 +1,55 @@
 # Spec Chương 3: Giải tích ma trận
 
-## 1. Các hàm cài đặt bắt buộc (trong `src/mlmath/ch3.py`)
-- **Đạo hàm số:** `numerical_gradient_forward` ($o(\delta)$), `numerical_gradient` ($o(\delta^2)$), `numerical_jacobian`, `numerical_hessian` + vẽ đồ thị sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log.
-- **Bảng đạo hàm giải tích ($\ge 8$ hàm):** `grad_linear`, `jacobian_linear_map`, `grad_quadratic`, `grad_least_squares`, `grad_trace_AX`, `grad_trace_XTAX`, `grad_bilinear_matrix`, `grad_frobenius_sq`, `grad_det`.
-- **Taylor bậc 1 & 2:** `taylor_first_order`, `taylor_second_order` + đồ thị sai số xấp xỉ khi $x \to x_0$.
-- **Gradient/Hessian ML:** `grad_ridge_loss`, `hess_ridge_loss`, `grad_logistic_loss`.
-  - *Ràng buộc:* Cấm `torch.autograd`, `jax.grad`, `sympy.diff` trong thân hàm cài đặt.
+> Bám sát mẫu đặc tả Mục 9.4 cho `src/mlmath/ch3.py`.
 
-## 2. Oracle kiểm chứng
-- Sai số tương đối giữa đạo hàm giải tích và sai phân trung tâm (`delta = 1e-5`) nhỏ hơn `1e-6`.
-- Đối chiếu SymPy (`sympy.diff`, `Matrix.jacobian`, `hessian`) trong file test.
+---
 
-## 3. Đề mẫu từ bài giảng
-1. $f(x_1, x_2) = x_1^2 - 2 x_1 x_2 + 2 x_2^2$: tính gradient và Hessian, kiểm tra bằng số.
-2. $f(x, y, z) = (y, z, x)^T$ và $g(x, y, z) = (x+z, y-z)^T$: kiểm chứng $\nabla_x g(f(x))$ bằng quy tắc chuỗi.
+## 1. Spec chuẩn: `numerical_gradient` (theo Mẫu Mục 9.4)
+- **Mục tiêu:** Tính xấp xỉ gradient của $f: \mathbb{R}^n \to \mathbb{R}$ bằng sai phân trung tâm.
+- **Công thức:** $\frac{\partial f}{\partial x_i} \approx \frac{f(x + \delta e_i) - f(x - \delta e_i)}{2\delta}$, sai số $o(\delta^2)$.
+- **Đầu vào:** `f` (`Callable`, nhận mảng shape `(n,)`, trả số thực); `x` (shape `(n,)`, `float64`); `delta` (mặc định `1e-5`).
+- **Đầu ra:** Mảng shape `(n,)`, `float64`.
+- **Ràng buộc:** Chỉ dùng NumPy; **không sửa mảng `x` truyền vào**; có type hint và docstring; cấm autograd (`torch.autograd`, `jax.grad`, `sympy.diff`).
+- **Trường hợp biên:** `n = 1`; `x` chứa số `0`; `f` trả về kiểu `int`; `delta <= 0` (`ValueError`).
+- **Oracle kiểm chứng:**
+  1. $f(x) = a^T x \implies \nabla f = a$.
+  2. $f(x) = x^T A x \implies \nabla f = (A + A^T) x$.
+  3. $f(x) = \|Ax - b\|_2^2 \implies \nabla f = 2 A^T (Ax - b)$.
+- **Tiêu chí xong (Definition of Done):** Sai số tương đối $< 10^{-6}$ trên 3 oracle; test pass; đã tự giải thích lại được vì sao dùng sai phân trung tâm thay vì sai phân tiến.
+
+---
+
+## 2. Đặc tả các hàm còn lại (`mlmath.ch3`)
+
+### Spec 3.2: Sai phân tiến, Jacobian & Hessian số (`numerical_gradient_forward`, `numerical_jacobian`, `numerical_hessian`)
+- **Mục tiêu:** Tính gần đúng đạo hàm bậc 1 (sai phân tiến $o(\delta)$), ma trận Jacobian $(m \times n)$ và ma trận Hessian $(n \times n)$ của hàm nhiều biến.
+- **Thực nghiệm:** Vẽ sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log-log (`notebooks/visualizations.py`) để quan sát độ dốc $o(\delta)$ vs $o(\delta^2)$ và hiện tượng triệt tiêu số học khi $\delta$ quá nhỏ.
+- **Oracle:** SymPy `Matrix.jacobian`, `sympy.hessian`.
+
+### Spec 3.3: Bảng đạo hàm giải tích (`DERIVATIVE_TABLE` $\ge 8$ hàm) + Quy tắc chuỗi/tích
+- **Các hàm:** `grad_linear`, `jacobian_linear_map`, `grad_quadratic`, `grad_least_squares`, `grad_trace_AX`, `grad_trace_XTAX`, `grad_bilinear_matrix`, `grad_frobenius_sq`, `grad_det`, `chain_rule_jacobian`, `product_rule_grad`.
+- **Oracle:** Kiểm tra tự động toàn bộ bảng đạo hàm bằng `numerical_gradient` (`rtol < 1e-6`) và SymPy.
+
+### Spec 3.4: Taylor & Loss ML (`taylor_first_order`, `taylor_second_order`, `grad_ridge_loss`, `hess_ridge_loss`, `grad_logistic_loss`)
+- **Ràng buộc ổn định số học:** Trong `grad_logistic_loss`, dùng tính sigmoid ổn định tránh overflow khi $z = Xw$ rất âm/dương; ghi rõ quy ước có chia cho `n` hay không.
+- **Oracle:** `numerical_gradient`, `numerical_hessian`, kiểm tra Hessian Ridge xác định dương bằng `mlmath.ch2.is_positive_definite_sylvester`.
+
+---
+
+## 3. Đề mẫu từ bài giảng (`chapters/ch3_matrix_calculus/src/exercises.py`)
+1. $f(x_1, x_2) = x_1^2 - 2x_1 x_2 + 2x_2^2$: tính gradient và Hessian, kiểm tra bằng số.
+2. $f(x, y, z) = (y, z, x)^T$ và $g(x, y, z) = (x+z, y-z)^T$: tính $\nabla_x g(f(x))$ bằng quy tắc chuỗi.
 3. Quy tắc tích cho $f(x)^T g(x)$ với $f, g$ là hàm vector.
 4. $\nabla \|Ax - b\|^2 = 2A^T(Ax - b)$ và $\nabla \|X\|_F^2 = 2X$.
 
-## 4. Hai bài tập tự đặt
-### Bài 3.1 (Cơ bản): `[Hàm ma trận 3x3 hoặc hàm hợp nhiều lớp]`
-- **Đầu vào & Oracle:** `[...]`
+---
 
-### Bài 3.2 (Ứng dụng ML): `[Gradient & Hessian của hàm mất mát Ridge L(w) = ||Xw - y||^2 + lambda ||w||^2, kiểm tra Hessian xác định dương bằng Ch2; hoặc gradient Logistic/Softmax]`
-- **Dữ liệu & Oracle:** `[...]`
+## 4. Hai bài tập tự đặt
+
+### Bài 3.1 (Cơ bản): `[Hàm của ma trận 3x3 hoặc hàm hợp nhiều lớp]`
+- **Đầu vào cụ thể:** `[...]`
+- **Đáp án & Oracle đối chiếu:** `[SymPy + numerical_gradient]`
+
+### Bài 3.2 (Ứng dụng ML): `[Gradient & Hessian của hàm mất mát Ridge L(w) = ||Xw - y||^2 + lam||w||^2, kiểm tra xác định dương bằng Ch2; hoặc Logistic/Softmax]`
+- **Dữ liệu đầu vào cụ thể:** `[...]`
+- **Đáp án & Oracle đối chiếu:** `[numerical_gradient / numerical_hessian]`

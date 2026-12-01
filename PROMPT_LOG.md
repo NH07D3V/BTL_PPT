@@ -1,12 +1,12 @@
 # Nhật ký Prompt (PROMPT_LOG.md)
 
-> **Quy định bắt buộc:** Không có prompt log sẽ bị **trừ 30% điểm chương**. Hãy ghi lại **ngay sau mỗi phiên làm việc** với AI, giữ trung thực cả những lần AI trả lời sai hoặc gặp ảo giác API/toán học.
+> **Quy định bắt buộc:** Không có prompt log bị **trừ 30% điểm chương**. Ghi lại ngay sau mỗi phiên làm việc với AI, giữ trung thực cả các lần AI làm sai hoặc gặp ảo giác để dùng cho `chapters/*/prompts.md` và báo cáo `reflection.pdf` (Phần C2).
 
-## Thống kê tổng hợp (cập nhật dần để phục vụ Phần C2 – Báo cáo phản tư)
+## 1. Bảng thống kê tổng hợp (phục vụ Phần C2)
 
-| Chương | Tổng số prompt | Số lần AI đúng ngay lần đầu | Số lỗi toán học | Số lỗi số học / shape | Số lỗi bịa API / phạm luật | Ghi chú |
+| Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
-| Pilot (Phần A) | 0 | 0 | 0 | 0 | 0 | Chưa bắt đầu |
+| Phần A7 (Pilot) | 0 | 0 | 0 | 0 | 0 | Chưa chạy |
 | Chương 1 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 2 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
@@ -18,30 +18,26 @@
 
 ---
 
-## Mẫu ghi 1 mục (copy và điền theo mẫu chuẩn mục 9.1 đề bài)
+## 2. Mẫu ghi 1 mục chuẩn (theo Phụ lục 9.1 + Bước 5 & Bước 7 của Flow)
 
 ```markdown
 ### [ChX-01] Tên hàm / Bài toán
-- **Người thực hiện:** [Tên thành viên]
-- **Ngày & Công cụ AI:** [YYYY-MM-DD | VD: Gemini / Claude / Cursor + phiên bản]
-- **Mục tiêu:** [Sinh hàm gì / Gỡ lỗi gì / Giải thích gì]
+- **Người thực hiện & Công cụ AI:** [Tên SV] | [Công cụ + Phiên bản] | [YYYY-MM-DD]
+- **Mục tiêu:** [Sinh hàm / Giải thích / Gỡ lỗi / Refactor]
 - **Prompt:**
   > "..."
-- **Kết quả AI (tóm tắt / đoạn mã chính):**
-  ```python
-  ...
-  ```
-- **Kiểm chứng (Oracle & Test):** [Chạy test gì, đối chiếu hàm chuẩn nào, sai số bao nhiêu → ĐẠT / SAI]
-- **Nguyên nhân (nếu SAI hoặc chưa tối ưu):** [...]
-- **Prompt sửa lỗi / cải thiện (nếu có):**
+- **Kết quả AI:** (tóm tắt thuật toán / đoạn mã chính)
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** [Giải thích ngắn gọn từng bước bằng lời mình và xác nhận không dùng hàm cấm]
+- **Kiểm chứng (Bước 6 – Gate 3):** [Chạy test nào, đối chiếu Oracle nào, sai số thực tế → ĐẠT / SAI]
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7 – nếu SAI):** [Đầu vào tối thiểu gây lỗi + nguyên nhân gốc]
+- **Prompt sửa lỗi (nếu có):**
   > "..."
-- **Kết quả cuối:** [Đạt, sai số `...`, link commit `...`]
-- **Bài học rút ra:** [...]
+- **Kết quả cuối & Commit:** [Đạt, sai số `...`, commit `...`]
+- **Bài học rút ra (Bước 9):** [...]
 ```
 
 ---
 
-## Nhật ký chi tiết
+## 3. Nhật ký chi tiết
 
-### [Pilot-01] Ví dụ khởi đầu (sẽ điền khi chạy A7 Pilot)
-*(Xóa dòng này và điền kết quả thật khi nhóm chạy thử flow ở Phần A7 — xem [flow/pilot_ch0.md](flow/pilot_ch0.md))*
+*(Bắt đầu điền từ `[Pilot-01]` khi nhóm chạy thử Phần A7 tại [flow/pilot_ch0.md](flow/pilot_ch0.md))*

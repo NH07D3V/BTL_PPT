@@ -50,6 +50,18 @@ def solve_lp(
     raise NotImplementedError("TODO (Ch5): Cài đặt solve_lp.")
 
 
+def verify_lp_constraints(
+    x: ArrayLike,
+    A_ub: ArrayLike | None = None,
+    b_ub: ArrayLike | None = None,
+    A_eq: ArrayLike | None = None,
+    b_eq: ArrayLike | None = None,
+    tol: float = 1e-7,
+) -> bool:
+    """Kiểm tra nghiệm x thỏa mọi ràng buộc bất đẳng thức (A_ub x <= b_ub), đẳng thức (A_eq x = b_eq), x >= 0."""
+    raise NotImplementedError("TODO (Ch5): Cài đặt verify_lp_constraints.")
+
+
 def gradient_descent(
     f: ScalarFunc,
     grad_f: GradFunc,

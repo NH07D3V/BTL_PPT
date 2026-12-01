@@ -138,11 +138,11 @@ Không viết lại những gì chương trước đã làm — import trực ti
 ### Chương 2: Không gian vector, Ánh xạ tuyến tính (Tuần 2)
 - **Thư mục:** `chapters/ch2_vector_spaces/` | **Code lõi:** `src/mlmath/ch2.py` | **Test:** `tests/test_ch2.py`
 - **Hàm cần cài theo thứ tự:**
-  1. `is_linearly_independent`, `extract_basis` *(tái sử dụng `ch1.rref` / `ch1.matrix_rank`)*
+  1. `is_linearly_independent`, `vector_system_rank`, `extract_basis` *(tái sử dụng `ch1.rref` / `ch1.matrix_rank`)*
   2. `inner_product`, `vec_norm_2`, `vec_norm_inf`, `vec_norm_p`, `frobenius_norm` + vẽ hình cầu đơn vị $\mathbb{R}^2$ trong `notebooks/visualizations.py` (`plot_ch2_unit_balls`)
   3. `change_of_basis_matrix(B, S)` *(kiểm tra kỹ chiều $[u]_B = A [u]_S$, tránh nhầm $P_{B\to S}$ vs $P_{S\to B}$)*
   4. `gram_schmidt` *(cài cả `modified=False` CGS và `modified=True` MGS để thí nghiệm mất trực giao)*
-  5. `linear_map_analysis` ($\operatorname{Im} f$, $\operatorname{Ker} f$, kiểm tra $\dim \operatorname{Im} + \dim \operatorname{Ker} = n$), `change_map_basis`
+  5. `linear_map_matrix`, `linear_map_analysis` ($\operatorname{Im} f$, $\operatorname{Ker} f$, kiểm tra $\dim \operatorname{Im} + \dim \operatorname{Ker} = n$), `change_map_basis`
   6. `matrix_trace`, `characteristic_poly_coeffs`, `eigenspace_basis`, `orthogonal_diagonalize` *(cho ma trận đối xứng thực, dùng thuật toán Jacobi hoặc QR tự cài từ Gram-Schmidt)*, `matrix_power_via_diag`
   7. `is_positive_definite_sylvester` *(dùng `ch1.det_triangular`)* và `cholesky_decomp`
 - **Bài tự đặt (tối thiểu 2):** 1 bài cơ bản ($\mathbb{R}^4$ hoặc $P_n[x]$) + **1 bài ML: PCA từ đầu** (ma trận hiệp phương sai → `orthogonal_diagonalize` → chiếu dữ liệu lên $k$ thành phần chính, đối chiếu `sklearn.decomposition.PCA`).
@@ -186,7 +186,7 @@ Không viết lại những gì chương trước đã làm — import trực ti
 - **Thư mục:** `chapters/ch5_optimization/` | **Code lõi:** `src/mlmath/ch5.py` | **Test:** `tests/test_ch5.py`
 - **Hàm cần cài theo thứ tự:**
   1. `check_convexity_sampling` (Jensen) và `check_convexity_hessian` *(dùng `ch3.numerical_hessian` + `ch2`)* — test trên ít nhất 6 hàm (lồi, lồi chặt, không lồi).
-  2. `solve_lp` (dùng `scipy.optimize.linprog` / `cvxopt`) — giải ít nhất 2 bài LP thực tế (bài nhà xuất bản, cắt thanh vật liệu, vận tải cân bằng & vận tải mở).
+  2. `solve_lp`, `verify_lp_constraints` (dùng `scipy.optimize.linprog` / `cvxopt`) — giải ít nhất 2 bài LP thực tế (bài nhà xuất bản, cắt thanh vật liệu, vận tải cân bằng & vận tải mở).
   3. `gradient_descent` (bước cố định, giảm dần, backtracking line search, momentum) và `newton_method` *(dùng `ch1.solve_linear_gj` hoặc `inverse_gj`)* — vẽ đường đồng mức & quỹ đạo hội tụ trong `notebooks/visualizations.py` (`plot_ch5_gd_contours`).
   4. `lagrange_quadratic_equality` (KKT) và `nearest_point_polytope` (QP bằng Projected GD / Frank-Wolfe / CVXOPT cho bài thuyền-đảo).
 - **Bài tự đặt (tối thiểu 2):** 1 bài LP 2 biến kèm vẽ vùng chấp nhận + hàm lồi/không lồi; **1 bài ML:** huấn luyện Logistic Regression L2 bằng `gradient_descent` & `newton_method` (dùng `ch3.grad_logistic_loss`), đối chiếu `scipy.optimize.minimize`.

@@ -1,30 +1,46 @@
 # Spec Chương 4: Tổ hợp và Xác suất (Tự học + Lập trình)
 
-## 1. Phần tự học bắt buộc (nộp tại `selfstudy.md`)
-- Bản tóm lược 1–2 trang **viết bằng lời của chính mình** (không chép nguyên văn từ AI), đối chiếu từ ít nhất 2 nguồn (bài giảng học phần, MML / Bishop).
-- 3–5 câu hỏi tự đặt kèm câu trả lời chi tiết.
+> **Lưu ý:** Hoàn thành phần tự học tại [selfstudy.md](selfstudy.md) song song hoặc trước khi lập trình. Mọi hàm trong `src/mlmath/ch4.py` không được gọi `scipy.stats.*.pmf/pdf/cdf/rvs`.
 
-## 2. Các hàm cài đặt bắt buộc (trong `src/mlmath/ch4.py`)
-- **Tổ hợp an toàn số học:** `permutations_count`, `arrangements_count`, `combinations_count`.
-- **Xác suất đầy đủ & Bayes:** `total_probability`, `bayes_posterior` (đối chiếu Monte Carlo).
-- **Phân phối tự cài (PMF/PDF/CDF & sinh mẫu biến đổi ngược):** Nhị thức (`binomial_*`), Siêu bội (`hypergeometric_pmf`), Poisson (`poisson_*`), Đều (`uniform_*`, `sample_uniform`), Mũ (`exponential_*`, `sample_exponential`), Chuẩn (`normal_*`).
-- **Bảng phân phối rời rạc 1D & 2D:** `discrete_summary` ($EX, DX, \operatorname{Mod} X, \operatorname{Med} X$), `joint_discrete_analysis` (biên, hiệp phương sai, tương quan, $E[Y|X=x]$, $s^*$ tối thiểu hóa $\operatorname{Var}(sX + (1-s)Y)$).
-- **Bất đẳng thức & Hội tụ:** `markov_bound`, `chebyshev_bound` + thực nghiệm mô phỏng Luật số lớn & Xấp xỉ chuẩn $\mathcal{N}(\mu, \sigma^2/n)$.
-- **Chuẩn nhiều chiều:** `sample_multivariate_normal` dùng `cholesky_decomp` từ Chương 2, ước lượng lại $\mu, \Lambda$ từ mẫu.
+---
 
-## 3. Oracle kiểm chứng
-- Đối chiếu `scipy.stats` (`binom`, `poisson`, `norm`, `expon`, `hypergeom`).
-- Sai số tần suất Monte Carlo giảm theo $1/\sqrt{N}$; tổng xác suất $= 1$.
+## 1. Đặc tả các hàm bắt buộc (`mlmath.ch4`)
 
-## 4. Đề mẫu từ bài giảng
-1. Ba phân xưởng với tỷ lệ sản lượng và tỷ lệ phế phẩm: tìm phân xưởng khả năng cao nhất tạo ra sản phẩm phế phẩm (Bayes).
-2. Trắc nghiệm nhiều câu chọn ngẫu nhiên: tìm số câu đúng có khả năng nhất (lược đồ Bernoulli).
-3. Bảng phân phối lãi suất dự án đầu tư: tính kỳ vọng, độ lệch chuẩn, xác suất lỗ, chọn dự án theo rủi ro.
-4. Bảng phân phối đồng thời cổ phiếu – trái phiếu $(X, Y)$: tìm tỷ lệ đầu tư kỳ vọng lớn nhất và rủi ro nhỏ nhất.
+### Spec 4.1: Tổ hợp an toàn số học (`permutations_count`, `arrangements_count`, `combinations_count`)
+- **Mục tiêu:** Tính $P_n$, $A_n^k$, $C_n^k$ không bị tràn số khi $n$ vừa/lớn (dùng nhân rút gọn tối ưu $C_n^k = \prod_{i=1}^{\min(k,n-k)} \frac{n - i + 1}{i}$ hoặc `math.lgamma`).
+- **Trường hợp biên:** $k = 0$, $k = n$, $k < 0$ hoặc $k > n$ (`raise ValueError` hoặc trả `0` theo spec rõ ràng).
+- **Oracle:** `math.comb`, `math.perm`, `math.factorial`.
 
-## 5. Hai bài tập tự đặt
-### Bài 4.1 (Cơ bản): `[Bài Bayes / Phân phối kèm mô phỏng Monte Carlo]`
-- **Đầu vào & Oracle:** `[...]`
+### Spec 4.2: Xác suất đầy đủ & Bayes (`total_probability`, `bayes_posterior`)
+- **Công thức:** $P(B) = \sum_i P(A_i)P(B \mid A_i)$; $P(A_i \mid B) = \frac{P(A_i)P(B \mid A_i)}{P(B)}$.
+- **Trường hợp biên:** `sum(priors) != 1`, xác suất âm (`ValueError`), mẫu số $P(B) = 0$ (`ValueError`).
+- **Oracle:** Tính tay + mô phỏng Monte Carlo $N = 10^5$ mẫu (sai số giảm theo $1/\sqrt{N}$).
 
-### Bài 4.2 (Ứng dụng ML): `[CategoricalNaiveBayes tự cài (có Laplace smoothing) hoặc bộ phân loại sinh Gaussian]`
-- **Dữ liệu & Oracle:** `sklearn.naive_bayes.CategoricalNB`
+### Spec 4.3: Các phân phối & Sinh mẫu biến đổi ngược
+- **Hàm:** `binomial_pmf/cdf`, `hypergeometric_pmf`, `poisson_pmf/cdf`, `uniform_pdf/cdf`, `sample_uniform`, `exponential_pdf/cdf`, `sample_exponential`, `normal_pdf/cdf`.
+- **Chú ý quy ước tham số:** `lam > 0` ở phân phối mũ là **rate** ($\mathbb{E}[X] = 1/\lambda$), tương ứng `scale = 1/lam` trong `scipy.stats.expon`.
+- **Oracle:** `scipy.stats` (`binom`, `hypergeom`, `poisson`, `uniform`, `expon`, `norm`) + histogram so sánh với đường mật độ lý thuyết.
+
+### Spec 4.4: Bảng phân phối 1D/2D, Bất đẳng thức & Chuẩn nhiều chiều
+- **Hàm:** `discrete_summary` ($EX, DX, \operatorname{Mod} X, \operatorname{Med} X$), `joint_discrete_analysis` (biên, hiệp phương sai, tương quan, $E[Y|X=x]$, $s^*$ tối ưu rủi ro), `markov_bound`, `chebyshev_bound`, `sample_multivariate_normal` (dùng `mlmath.ch2.cholesky_decomp`).
+- **Oracle:** Kiểm chứng Luật số lớn và Xấp xỉ chuẩn $\mathcal{N}(\mu, \sigma^2/n)$ bằng mô phỏng; ước lượng lại $\hat{\mu}, \hat{\Lambda}$ từ mẫu chuẩn nhiều chiều.
+
+---
+
+## 2. Đề mẫu từ bài giảng (`chapters/ch4_probability/src/exercises.py`)
+1. Chọn sản phẩm ngẫu nhiên từ 3 phân xưởng có tỷ lệ sản lượng và phế phẩm cho trước (xác suất đầy đủ, Bayes).
+2. Bài trắc nghiệm nhiều câu chọn ngẫu nhiên: tìm số câu đúng có khả năng nhất (Bernoulli).
+3. Bảng phân phối lãi suất dự án đầu tư: tính lãi suất bình quân, độ lệch chuẩn, xác suất lỗ, chọn dự án theo rủi ro.
+4. Bảng phân phối đồng thời $(X, Y)$ cổ phiếu – trái phiếu: tìm tỷ lệ $s$ cho kỳ vọng lớn nhất và rủi ro nhỏ nhất.
+
+---
+
+## 3. Hai bài tập tự đặt
+
+### Bài 4.1 (Cơ bản): `[Bài Bayes / Phân phối kèm mô phỏng Monte Carlo đối chiếu]`
+- **Đầu vào cụ thể:** `[...]`
+- **Đáp án & Oracle đối chiếu:** `[Tính tay + mô phỏng N = 10,000..100,000]`
+
+### Bài 4.2 (Ứng dụng ML): `[CategoricalNaiveBayes có làm trơn Laplace (hoặc Gaussian generative)]`
+- **Dữ liệu đầu vào cụ thể:** `[...]`
+- **Đáp án & Oracle đối chiếu:** `sklearn.naive_bayes.CategoricalNB`

@@ -1,52 +1,48 @@
-# Phần A3: Bộ mẫu Prompt (Prompt Templates)
+# Phần A3: Mẫu Prompt chuẩn cho 5 tình huống
 
-> Nhóm sử dụng 5 mẫu dưới đây cho toàn bộ quá trình Vibe Coding. Mọi prompt thực tế và kết quả đều lưu vào [PROMPT_LOG.md](../PROMPT_LOG.md).
+> Mọi lần dùng prompt đều ghi lại vào [PROMPT_LOG.md](../PROMPT_LOG.md). Mẫu 1 bám sát Phụ lục 9.2 của đề bài.
 
 ---
 
 ## Mẫu 1: Sinh hàm mới (theo đặc tả `spec.md`)
 
 ```text
-[Vai trò]
-Bạn là trợ giảng lập trình Toán cho Machine Learning. Hãy tuân thủ nghiêm ngặt bộ quy tắc trong @flow/RULES.md.
+Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt quy tắc trong @flow/RULES.md.
+Bối cảnh: tôi đang cài đặt [tên phương pháp / hàm `ten_ham`] từ đầu trong `mlmath.ch[X]` bằng Python 3.10+ và NumPy, KHÔNG dùng [liệt kê hàm thư viện bị cấm]. Có thể tái sử dụng các hàm đã cài trong `mlmath`: [liệt kê hoặc ghi "Không"].
 
-[Bối cảnh]
-Tôi đang cài đặt module `mlmath.ch[X]` từ đầu bằng Python 3.10+ và NumPy.
-KHÔNG ĐƯỢC DÙNG các hàm thư viện bị cấm: [liệt kê cụ thể, ví dụ: np.linalg.inv, np.linalg.solve, @].
-Có thể tái sử dụng các hàm đã cài trong `mlmath`: [liệt kê nếu có].
+Bài toán:
+- Công thức toán & ký hiệu: [ghi rõ công thức]
+- Đầu vào & kích thước ma trận/vector: [type, shape, ràng buộc]
+- Đầu ra: [type, shape]
+- Trường hợp biên cần xử lý: [1x1, pivot=0, suy biến, rỗng, ...]
 
-[Đặc tả bài toán - trích từ spec.md]
-- Tên hàm & chữ ký: `def ten_ham(...) -> ...:`
-- Công thức toán & ký hiệu: [...]
-- Đầu vào (type, shape, ràng buộc): [...]
-- Đầu ra (type, shape): [...]
-- Trường hợp biên cần xử lý: [...]
+Yêu cầu:
+- Type hint đầy đủ, docstring nêu rõ công thức toán, xử lý [trường hợp biên], nêu độ phức tạp thời gian.
+- Không sửa mảng đầu vào in-place.
+- Định dạng đầu ra mong muốn: trình bày theo 3 phần bên dưới, chỉ viết đúng 1 hàm này.
 
-[Yêu cầu quy trình trả lời]
-1. TRƯỚC KHI VIẾT MÃ: Nêu công thức toán, các bước thuật toán, độ phức tạp, và các giả định/nguy cơ lỗi số học (ví dụ pivot ≈ 0, overflow).
-2. VIẾT MÃ: Có đầy đủ type hints, docstring nêu công thức, không sửa input in-place.
-3. SAU KHI VIẾT MÃ: Đề xuất ít nhất 5 test case (gồm tính tay, đối chiếu oracle thư viện chuẩn, tính chất toán, và 2 trường hợp biên).
+Trước khi viết mã: nêu các bước thuật toán và các giả định (kèm rủi ro sai số số học nếu có).
+Sau khi viết mã: đề xuất 5 test case độc lập, trong đó có ít nhất 2 trường hợp biên.
 ```
 
 ---
 
-## Mẫu 2: Giải thích mã từng dòng & Đối chiếu công thức (Bước 5)
+## Mẫu 2: Giải thích mã từng dòng & Đối chiếu công thức (Bước 5 – Gate 2)
 
 ```text
-[Bối cảnh]
-Dưới đây là đoạn mã Python cho hàm `[ten_ham]` thuộc Chương [X] dựa trên công thức:
-[Dán công thức toán học].
+Bối cảnh: Tôi cần tự kiểm tra và hiểu hoàn toàn hàm `[ten_ham]` (Chương [X]) dựa trên công thức:
+[Dán công thức toán học]
 
-[Mã cần giải thích]
+Mã cần giải thích:
 ```python
 [Dán code]
 ```
 
-[Yêu cầu]
-1. Giải thích từng dòng hoặc từng khối lệnh theo ngôn ngữ toán học (biến này tương ứng với ký hiệu nào trong công thức?).
-2. Chỉ rõ: tại sao viết điều kiện/chỉ số đó (ví dụ: tại sao đổi hàng khi pivot nhỏ, tại sao chia `2*delta`, tại sao trừ `max` trước khi `exp`)?
-3. Liệt kê 2–3 giả định ngầm của đoạn mã mà nếu vi phạm thì code sẽ sai ngầm (silent bug).
-4. Đặt cho tôi 2 câu hỏi kiểm tra hiểu bài (kiểu vấn đáp) để tôi tự trả lời kiểm chứng.
+Yêu cầu:
+1. Giải thích từng khối/dòng lệnh gắn với ký hiệu toán học trong công thức.
+2. Chỉ rõ lý do của từng điều kiện kiểm tra biên / chọn pivot / hệ số chia (ví dụ vì sao chọn `2*delta`, vì sao chia `n` hay `n-1`).
+3. Nêu 2–3 giả định ngầm mà nếu vi phạm, hàm sẽ trả kết quả sai ngầm (silent bug).
+4. Đặt 2 câu hỏi vấn đáp ngắn để tôi tự trả lời kiểm chứng hiểu bài.
 ```
 
 ---
@@ -54,27 +50,26 @@ Dưới đây là đoạn mã Python cho hàm `[ten_ham]` thuộc Chương [X] d
 ## Mẫu 3: Gỡ lỗi có kiểm soát (Bước 7 – Debug Loop)
 
 ```text
-[Bối cảnh]
-Hàm `[ten_ham]` ở Chương [X] đang chạy sai so với Oracle kiểm chứng.
+Bối cảnh: Hàm `[ten_ham]` (Chương [X]) bị lỗi hoặc sai số vượt ngưỡng so với Oracle.
 
-[Mã hiện tại]
+Mã hiện tại:
 ```python
 [Dán code]
 ```
 
-[Đầu vào tối thiểu tái hiện lỗi]
+Đầu vào tối thiểu tái hiện lỗi:
 ```python
-[Dán input nhỏ nhất làm lỗi lộ ra]
+[Input nhỏ nhất làm lỗi xảy ra]
 ```
 
-[Thông báo lỗi / Kết quả sai thực tế vs Kỳ vọng từ Oracle]
-- Thực tế hàm trả về / lỗi: [...]
-- Kỳ vọng đúng (từ tính tay / NumPy / SciPy): [...]
+Kết quả thực tế vs Kỳ vọng đúng (Oracle):
+- Thực tế: [Thông báo lỗi hoặc giá trị trả về sai]
+- Kỳ vọng đúng (tính tay / NumPy / SciPy / SymPy): [Giá trị đúng]
 
-[Yêu cầu]
-1. Không sửa mò ngay. Hãy truy vết từng bước với đầu vào tối thiểu ở trên để tìm NGUYÊN NHÂN GỐC (lỗi công thức, lỗi chỉ số, lỗi broadcasting, hay lỗi ổn định số học).
-2. Giải thích rõ vì sao nguyên nhân đó gây ra kết quả sai ở trên.
-3. Đề xuất bản sửa tối giản kèm giải thích phần thay đổi, và đề xuất 1 regression test mới để lỗi này không lặp lại.
+Yêu cầu:
+1. Truy vết từng bước trên đầu vào tối thiểu để tìm NGUYÊN NHÂN GỐC (sai công thức, nhầm chiều, sai dấu, thiếu pivoting, hay mất ổn định số học).
+2. Giải thích vì sao nguyên nhân đó tạo ra kết quả sai ở trên.
+3. Đề xuất bản sửa tối giản kèm 1 regression test mới để khóa lỗi này vĩnh viễn.
 ```
 
 ---
@@ -82,39 +77,32 @@ Hàm `[ten_ham]` ở Chương [X] đang chạy sai so với Oracle kiểm chứn
 ## Mẫu 4: Tái cấu trúc / Tối ưu & Kiểm tra ổn định số học (Bước 8)
 
 ```text
-[Bối cảnh]
-Hàm `[ten_ham]` đã chạy đúng các test cơ bản, nhưng cần làm sạch hoặc kiểm tra lại độ ổn định số học / hiệu năng trước khi commit cuối.
+Bối cảnh: Hàm `[ten_ham]` đã qua các Oracle test, cần rà soát lại độ sạch và ổn định số học trước khi commit.
 
-[Mã hiện tại]
+Mã hiện tại:
 ```python
 [Dán code]
 ```
 
-[Yêu cầu]
-1. Kiểm tra các vấn đề sau (chỉ giữ nguyên hành vi đúng hiện tại, không thay đổi signature nếu không cần):
-   - Có sửa nhầm input in-place không?
-   - Có chỗ nào lặp logic cần tách helper dùng chung (`mlmath.utils`) không?
-   - Có nguy cơ mất ổn định số học khi ma trận gần suy biến, số rất lớn/nhỏ, hoặc `n` lớn không?
-   - Vector hóa vòng lặp nội (nếu được phép theo `RULES.md`) hoặc giữ rõ ràng nhưng tránh thừa bộ nhớ.
-2. Đưa ra phiên bản đã làm sạch kèm tóm tắt những điểm đã cải thiện và chạy lại toàn bộ oracle test cũ.
+Yêu cầu:
+1. Kiểm tra: (a) Có sửa input in-place không? (b) Có lặp logic với `mlmath.utils` không? (c) Có nguy cơ overflow/underflow/triệt tiêu số học khi `n` lớn hoặc ma trận gần suy biến không? (d) Độ phức tạp và đọc hiểu có tối ưu chưa mà vẫn không phạm luật cấm thư viện ở `flow/RULES.md`?
+2. Trả về phiên bản đã làm sạch kèm tóm tắt những thay đổi chính.
 ```
 
 ---
 
-## Mẫu 5: Thiết kế bộ Test & Oracle độc lập (Bước 2 & Bước 6)
+## Mẫu 5: Tạo bộ Test & Oracle độc lập (Bước 2 & Bước 6)
 
 ```text
-[Bối cảnh]
-Tôi cần viết file unit test (`pytest`) để kiểm chứng hàm `[ten_ham]` của Chương [X].
-Lưu ý: Bạn KHÔNG ĐƯỢC dựa vào code cài đặt của tôi để đoán kết quả; mọi đáp án kỳ vọng phải đến từ công thức giải tay, tính chất toán học, hoặc thư viện chuẩn (`numpy.linalg`, `scipy`, `sympy`, `sklearn`).
+Bối cảnh: Hãy viết unit test (`pytest`) cho hàm `[ten_ham]` dựa trên `spec.md` bên dưới.
+Ràng buộc: Không đọc hay dựa vào thân hàm cài đặt để suy ra kết quả; mọi đáp án kỳ vọng phải lấy từ tính tay, tính chất toán học bất biến, hoặc oracle độc lập (`numpy.linalg`, `scipy`, `sympy`, `sklearn`).
 
-[Đặc tả hàm]
-[Dán spec.md của hàm]
+Đặc tả:
+[Dán mục spec của hàm]
 
-[Yêu cầu]
-Viết các hàm test pytest phủ đủ 4 nhóm:
-1. Ví dụ tính tay cụ thể (tính bằng tay/SymPy).
-2. So sánh ngẫu nhiên có seed cố định (`np.random.default_rng(42)`) với oracle thư viện chuẩn.
-3. Kiểm thử tính chất toán học bất biến (property-based tests).
-4. Trường hợp biên & ngoại lệ (`1x1`, toàn 0, suy biến, điều kiện xấu, sai kích thước).
+Yêu cầu phủ đủ 4 loại test:
+1. Ví dụ tính tay cụ thể.
+2. Đối chiếu ngẫu nhiên (dùng `np.random.default_rng(seed)`) với oracle thư viện chuẩn.
+3. Kiểm thử tính chất toán học (vd: $A A^{-1} \approx I$, $Q^T Q \approx I$, $\det(AB)=\det(A)\det(B)$).
+4. Trường hợp biên & ngoại lệ (`1x1`, suy biến `ValueError`, pivot = 0, sai shape).
 ```
