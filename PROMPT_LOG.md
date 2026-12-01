@@ -7,14 +7,14 @@
 | Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
-| Chương 1 | 3 | 3 | 0 | 0 | 0 | Cụm 1–3 (`src/mlmath/ch1.py`): pass 23/23 test |
+| Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
 | Chương 2 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **4** | **4** | **0** | **0** | **0** | |
+| **Tổng cộng** | **5** | **4** | **0** | **0** | **1** | |
 
 ---
 
@@ -87,3 +87,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
 - **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch1.py`).
 - **Bài học rút ra (Bước 9):** Thiết kế `rref` chuẩn với partial pivoting giúp dùng chung cho cả hạng, nghịch đảo và giải hệ tuyến tính mà không lặp mã khử Gauss–Jordan.
+
+### [Ch1-04] Đề mẫu bài giảng, Benchmark & 2 Bài tự đặt Chương 1 (`exercises.py`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Giải 4 đề mẫu bài giảng, đo benchmark $O(n!)$ vs $O(n^3)$ và giải 2 bài tự đặt (hệ $4\times 4$ & Hồi quy tuyến tính phương trình chuẩn) trong `chapters/ch1_linear_algebra/src/exercises.py`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch1_linear_algebra/spec.md`... Hoàn thiện 4 đề mẫu bài giảng, `benchmark_determinant_runtime` và 2 bài tự đặt chỉ gọi lại hàm `mlmath.ch1`, không dùng `@` hay `np.linalg.inv`/`solve`."
+- **Kết quả AI:** Đề xuất số liệu cụ thể (hạng $3\times 5$, ma trận $A(m)$ với $\det = -(m-1)^2(m+2)$, phương trình $(X-A)A^T=B$, hệ $4\times 4$ 3 trạng thái, hồi quy tuyến tính $n=30, d=3$), nhưng ở bản nháp `self_posed_ml_normal_equation` có viết `y = X @ w_true + ...` ở bước tạo dữ liệu mẫu.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Phương trình $(X - A)A^T = B$ biến đổi bằng cách nhân phải với $(A^T)^{-1}$ thành $X = B(A^T)^{-1} + A$. Phương trình chuẩn hồi quy tuyến tính $(X^T X)w = X^T y$ được giải trực tiếp bằng `solve_linear_gj` từ `X^T X` và `X^T y` tự tính qua `mat_transpose` và `mat_mul`.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe chapters/ch1_linear_algebra/tests/test_ch1_exercises.py -v` → **7/7 test PASSED** (SymPy xác nhận $m \in \{-2, 1\}$; benchmark $n=9$: `602.50 ms` vs `0.136 ms`; ML normal equation lệch `np.linalg.lstsq` là `2.28e-15`) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Bản nháp đầu dùng toán tử `@` ở dòng tạo dữ liệu `y = X @ w_true + ...` (phạm luật cấm `@` trong `src/`). Đã phát hiện ở bước rà soát Gate 2 và thay bằng `mat_mul(X, w_true.reshape(d + 1, 1)).ravel()` trước khi ghi vào file.
+- **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch1_linear_algebra/`).
+- **Bài học rút ra (Bước 9):** Kiểm tra quy tắc cấm thư viện cả ở đoạn sinh dữ liệu mẫu trong `exercises.py`, không chỉ trong hàm lõi.

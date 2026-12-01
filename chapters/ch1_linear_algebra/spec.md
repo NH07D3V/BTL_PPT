@@ -43,20 +43,22 @@
 
 ## 2. Đề mẫu từ bài giảng (`chapters/ch1_linear_algebra/src/exercises.py`)
 1. Khảo sát khả nghịch và tìm $A^{-1}$ của $A = \begin{pmatrix} 1 & 2 & -1 \\ 1 & 2 & 1 \\ 2 & 3 & 0 \end{pmatrix}$ ($\det A = 2$).
-2. Tìm hạng của ma trận $3 \times 5$ bằng biến đổi sơ cấp.
-3. Tìm tham số $m$ để ma trận $3 \times 3$ chứa $m$ khả nghịch (đối chiếu SymPy).
-4. Giải phương trình ma trận $(X - A)A^T = B$; tính $A^k$ của ma trận đường chéo.
+2. Tìm hạng của $A_{3\times 5} = \begin{pmatrix} 1 & 2 & -1 & 3 & 0 \\ 2 & 4 & -2 & 6 & 0 \\ -1 & -2 & 2 & 1 & 3 \end{pmatrix}$ ($\operatorname{rank} = 2$).
+3. Tìm điều kiện tham số $m$ để $A(m) = \begin{pmatrix} 1 & 1 & m \\ 1 & m & 1 \\ m & 1 & 1 \end{pmatrix}$ khả nghịch: SymPy cho $\det(A(m)) = -(m-1)^2(m+2) \implies m \notin \{1, -2\}$.
+4. Giải $(X - A)A^T = B$ với $A = \begin{pmatrix} 1 & 2 \\ 0 & 1 \end{pmatrix}, B = \begin{pmatrix} 2 & 3 \\ 1 & 1 \end{pmatrix} \implies X = \begin{pmatrix} -3 & 5 \\ -1 & 2 \end{pmatrix}$; tính $D^4$ với $D = \operatorname{diag}(2, -3, 0.5)$.
 
 ---
 
-## 3. Hai bài tập tự đặt (Nhóm điền dữ liệu & đáp án cụ thể)
+## 3. Hai bài tập tự đặt
 
-### Bài 1.1 (Cơ bản): `[Tên bài, VD: Hệ 4x4 khảo sát 3 trường hợp nghiệm / Ma trận 4x4 chứa tham số]`
-- **Đầu vào cụ thể:** `[Ghi rõ ma trận A, vector b hoặc ma trận tham số]`
-- **Yêu cầu:** `[...]`
-- **Đáp án & Oracle đối chiếu:** `[Tính tay / SymPy / np.linalg]`
+### Bài 1.1 (Cơ bản): Khảo sát hệ phương trình tuyến tính $4 \times 4$ theo 3 trạng thái nghiệm
+- **Đầu vào cụ thể:**
+  - Hệ nghiệm duy nhất: $A_1 = \begin{pmatrix} 1 & 1 & 1 & 1 \\ 1 & -1 & 2 & 0 \\ 2 & 1 & -1 & 1 \\ 0 & 2 & 1 & -1 \end{pmatrix}$, $b_1 = (10, 5, 5, 3)^T$.
+  - Hệ vô nghiệm & vô số nghiệm: thay hàng 4 của $A_1$ bằng tổng hàng 1 + hàng 2 là $[2, 0, 3, 1]$, với $b_2 = (10, 5, 5, 20)^T$ (vô nghiệm) và $b_3 = (10, 5, 5, 15)^T$ (vô số nghiệm).
+- **Yêu cầu:** Phân loại trạng thái nghiệm và tìm nghiệm riêng bằng `solve_linear_gj`.
+- **Đáp án & Oracle đối chiếu:** $x^* = (1, 2, 3, 4)^T$ khớp `np.linalg.solve`; hệ 2 trả `"inconsistent"` (`solution=None`); hệ 3 trả `"infinite"` (`rank_A = rank_Ab = 3`).
 
-### Bài 1.2 (Ứng dụng ML): `[VD: Giải hệ phương trình chuẩn (X^T X)w = X^T y của Hồi quy tuyến tính bằng Gauss–Jordan]`
-- **Dữ liệu đầu vào cụ thể:** `[Mô tả bộ dữ liệu X, y cụ thể và seed]`
-- **Yêu cầu:** `[Tính w bằng `mat_mul`, `mat_transpose`, `solve_linear_gj` tự cài]`
-- **Đáp án & Oracle đối chiếu:** `np.linalg.lstsq(X, y, rcond=None)`
+### Bài 1.2 (Ứng dụng ML): Giải phương trình chuẩn $(X^T X)w = X^T y$ của Hồi quy tuyến tính bằng Gauss–Jordan
+- **Dữ liệu đầu vào cụ thể:** $n = 30$, $d = 3$, `np.random.default_rng(42)`, ghép cột bias `1` thành $X \in \mathbb{R}^{30 \times 4}$, $y = X w_{\text{true}} + 0.1\varepsilon$ với $w_{\text{true}} = (1.5, -2.0, 0.5, 3.0)^T$.
+- **Yêu cầu:** Tính $w_{\text{hat}}$ chỉ bằng `mat_transpose`, `mat_mul`, `solve_linear_gj`.
+- **Đáp án & Oracle đối chiếu:** Khớp `np.linalg.lstsq(X, y, rcond=None)` (sai số chuẩn $2.28 \times 10^{-15}$).
