@@ -8,13 +8,13 @@
 |---|---:|---:|---:|---:|---:|---|
 | Phần A7 (Pilot) | 1 | 1 | 0 | 0 | 0 | Đã pass 6/6 test (`pilot_matmul`) |
 | Chương 1 | 4 | 3 | 0 | 0 | 1 | Hoàn tất Ch1: 23/23 core + 7/7 exercises pass (1 nhắc lỗi dùng `@` ở Gate 2) |
-| Chương 2 | 0 | 0 | 0 | 0 | 0 | |
+| Chương 2 | 1 | 1 | 0 | 0 | 0 | Cụm 1 (hệ vector, tích vô hướng, các chuẩn): pass 3/3 test |
 | Chương 3 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 4 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 5 | 0 | 0 | 0 | 0 | 0 | |
 | Chương 6 | 0 | 0 | 0 | 0 | 0 | |
 | Phần C1 (Integration) | 0 | 0 | 0 | 0 | 0 | |
-| **Tổng cộng** | **5** | **4** | **0** | **0** | **1** | |
+| **Tổng cộng** | **6** | **5** | **0** | **0** | **1** | |
 
 ---
 
@@ -99,3 +99,15 @@
 - **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Bản nháp đầu dùng toán tử `@` ở dòng tạo dữ liệu `y = X @ w_true + ...` (phạm luật cấm `@` trong `src/`). Đã phát hiện ở bước rà soát Gate 2 và thay bằng `mat_mul(X, w_true.reshape(d + 1, 1)).ravel()` trước khi ghi vào file.
 - **Kết quả cuối & Commit:** Đạt (chi tiết tại `chapters/ch1_linear_algebra/`).
 - **Bài học rút ra (Bước 9):** Kiểm tra quy tắc cấm thư viện cả ở đoạn sinh dữ liệu mẫu trong `exercises.py`, không chỉ trong hàm lõi.
+
+### [Ch2-01] Cụm 1 Chương 2 — Hệ vector, Tích vô hướng & Các chuẩn (`vector_system_rank`, `is_linearly_independent`, `extract_basis`, `inner_product`, `vec_norm_*`, `frobenius_norm`)
+- **Người thực hiện & Công cụ AI:** Nguyễn Lê Gia Huy (MSSV: 038207000704) | Antigravity (Gemini 4 Hydrogen) | 2026-12-02
+- **Mục tiêu:** Cài đặt 8 hàm đầu Spec 2.1 & 2.2 trong `src/mlmath/ch2.py`, tái sử dụng `mlmath.ch1.rref` và tránh tràn số ở `vec_norm_p`/`frobenius_norm`.
+- **Prompt:**
+  > "Vai trò: trợ giảng lập trình toán cho ML. Hãy tuân thủ nghiêm ngặt `@flow/RULES.md` và `@chapters/ch2_vector_spaces/spec.md` (Spec 2.1 & Spec 2.2)... Cài đặt 8 hàm `vector_system_rank`, `is_linearly_independent`, `extract_basis`, `inner_product`, `vec_norm_2`, `vec_norm_inf`, `vec_norm_p`, `frobenius_norm`..."
+- **Kết quả AI:** Dùng `rref` từ Chương 1 để trích cột pivot cho `extract_basis`, dùng mẹo chia chuẩn hóa theo $\max |x_i|$ trong `vec_norm_p` và `frobenius_norm` để không tràn số, và cho `vec_norm_2` gọi lại `vec_norm_p(x, 2.0)`.
+- **Tự giải thích của sinh viên (Bước 5 – Gate 2):** Biến đổi hàng sơ cấp giữ nguyên quan hệ phụ thuộc tuyến tính giữa các cột, nên các cột gốc ở vị trí `pivot_cols` chính là một cơ sở của hệ sinh. Với chuẩn $\ell_p$, chia trước cho $m = \max_i |x_i|$ đưa mọi phần tử vào $[0, 1]$ nên không bị `inf` khi bình phương hay lũy thừa số lớn.
+- **Kiểm chứng (Bước 6 – Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch2.py -v` → **3/3 test Cụm 1 PASSED** (đối chiếu `np.linalg.matrix_rank`, `np.dot`, `np.linalg.norm`, test vector `3e200, 4e200` ra đúng `5e200`, ma trận phức cho Frobenius và biên `ValueError`) → **ĐẠT**.
+- **Nhật ký lỗi & Nguyên nhân gốc (Bước 7):** Không có lỗi.
+- **Kết quả cuối & Commit:** Đạt (chi tiết test tại `tests/test_ch2.py`).
+- **Bài học rút ra (Bước 9):** Luôn dùng phép chia chuẩn hóa theo chuẩn vô cùng khi cài đặt các chuẩn lũy thừa để tránh overflow dấu phẩy động.
