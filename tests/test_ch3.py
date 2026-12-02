@@ -74,6 +74,20 @@ def test_numerical_gradient_spec_edge_cases_and_sympy():
         numerical_gradient(f_num, pt, delta=0.0)
 
 
+def test_numerical_gradient_cubic_truncation_errors() -> None:
+    def cubic(x: np.ndarray) -> float:
+        value = float(x[0])
+        return value * value * value
+
+    x = np.array([1.0])
+    exact = 3.0
+    for delta in (0.125, 0.0625):
+        forward_error = numerical_gradient_forward(cubic, x, delta=delta)[0] - exact
+        central_error = numerical_gradient(cubic, x, delta=delta)[0] - exact
+        assert forward_error == pytest.approx(3 * delta + delta**2, rel=0, abs=1e-15)
+        assert central_error == pytest.approx(delta**2, rel=0, abs=1e-15)
+
+
 def test_jacobian_linear_map_oracle():
     A = np.array([[1.0, -2.0, 3.0], [0.5, 4.0, -1.0]])
     x = np.array([1.0, 0.0, -2.0])

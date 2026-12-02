@@ -6,7 +6,7 @@
 
 ## 1. Spec chuẩn: `numerical_gradient` (theo Mẫu Mục 9.4)
 - **Mục tiêu:** Tính xấp xỉ gradient của $f: \mathbb{R}^n \to \mathbb{R}$ bằng sai phân trung tâm.
-- **Công thức:** $\frac{\partial f}{\partial x_i} \approx \frac{f(x + \delta e_i) - f(x - \delta e_i)}{2\delta}$, sai số $o(\delta^2)$.
+- **Công thức:** $\frac{\partial f}{\partial x_i} \approx \frac{f(x + \delta e_i) - f(x - \delta e_i)}{2\delta}$. Sai số cắt cụt là $O(\delta^2)$ nếu $f$ có đạo hàm riêng bậc ba liên tục trong lân cận $x$.
 - **Đầu vào:** `f` (`Callable`, nhận mảng shape `(n,)`, trả số thực); `x` (shape `(n,)`, `float64`); `delta` (mặc định `1e-5`).
 - **Đầu ra:** Mảng shape `(n,)`, `float64`.
 - **Ràng buộc:** Chỉ dùng NumPy; **không sửa mảng `x` truyền vào**; có type hint và docstring; cấm autograd (`torch.autograd`, `jax.grad`, `sympy.diff`).
@@ -22,9 +22,9 @@
 ## 2. Đặc tả các hàm còn lại (`mlmath.ch3`)
 
 ### Spec 3.2: Sai phân tiến, Jacobian & Hessian số (`numerical_gradient_forward`, `numerical_jacobian`, `numerical_hessian`)
-- **Mục tiêu:** Tính gần đúng đạo hàm bậc 1 (sai phân tiến $o(\delta)$), ma trận Jacobian $(m \times n)$ và ma trận Hessian $(n \times n)$ của hàm nhiều biến.
-- **Thực nghiệm:** Vẽ sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log-log (`notebooks/visualizations.py`) để quan sát độ dốc $o(\delta)$ vs $o(\delta^2)$ và hiện tượng triệt tiêu số học khi $\delta$ quá nhỏ.
-- **Oracle:** SymPy `Matrix.jacobian`, `sympy.hessian`.
+- **Mục tiêu:** Tính gần đúng đạo hàm bậc 1 bằng sai phân tiến, ma trận Jacobian $(m \times n)$ và ma trận Hessian $(n \times n)$ của hàm nhiều biến. Sai số cắt cụt của sai phân tiến là $O(\delta)$ nếu $f$ có đạo hàm riêng bậc hai liên tục trong lân cận điểm lấy đạo hàm.
+- **Thực nghiệm:** Vẽ sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log-log (`notebooks/visualizations.py`) để quan sát các bậc $O(\delta)$ và $O(\delta^2)$ khi sai số cắt cụt chiếm ưu thế, cùng hiện tượng triệt tiêu số học khi $\delta$ quá nhỏ.
+- **Oracle:** Với $f(x)=x^3$ tại $x=1$, hai thương sai phân tiến và trung tâm trừ $f'(1)=3$ lần lượt bằng $3\delta+\delta^2$ và $\delta^2$ trong số học chính xác. Kiểm tra cả hai công thức tại $\delta=0.125$ và $\delta=0.0625$. Đối chiếu Jacobian và Hessian với SymPy `Matrix.jacobian` và `sympy.hessian`.
 
 ### Spec 3.3: Bảng đạo hàm giải tích (`DERIVATIVE_TABLE` $\ge 8$ hàm) + Quy tắc chuỗi/tích
 - **Các hàm:** `grad_linear`, `jacobian_linear_map`, `grad_quadratic`, `grad_least_squares`, `grad_trace_AX`, `grad_trace_XTAX`, `grad_bilinear_matrix`, `grad_frobenius_sq`, `grad_det`, `chain_rule_jacobian`, `product_rule_grad`.

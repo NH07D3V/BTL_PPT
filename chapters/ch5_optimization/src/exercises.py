@@ -15,18 +15,35 @@ from mlmath.ch5 import (
     nearest_point_polytope,
     newton_method,
     solve_lp,
+    solve_transportation,
     verify_lp_constraints,
 )
 
 
 def lecture_sample_1_publisher_lp() -> dict[str, Any]:
     """Đề mẫu 1: Bài nhà xuất bản (800->A, 600->B; kho C 1000, D 800; đơn giá 50,80,100,40)."""
-    c = [50.0, 80.0, 100.0, 40.0]
-    A_ub = [[1, 1, 0, 0], [0, 0, 1, 1]]
-    b_ub = [1000.0, 800.0]
-    A_eq = [[1, 0, 1, 0], [0, 1, 0, 1]]
-    b_eq = [800.0, 600.0]
-    return solve_lp(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq)
+    # Hai biến bù cuối biểu diễn sách còn lại tại kho C và D.
+    c = [50.0, 80.0, 100.0, 40.0, 0.0, 0.0]
+    A_eq = [
+        [1, 1, 0, 0, 1, 0],
+        [0, 0, 1, 1, 0, 1],
+        [1, 0, 1, 0, 0, 0],
+        [0, 1, 0, 1, 0, 0],
+    ]
+    b_eq = [1000.0, 800.0, 800.0, 600.0]
+    result = solve_lp(c, A_eq=A_eq, b_eq=b_eq)
+    x = result["x"][:4]
+    return {
+        **result,
+        "x": x,
+        "slack": result["x"][4:],
+        "feasible": verify_lp_constraints(result["x"], A_eq=A_eq, b_eq=b_eq)
+        and verify_lp_constraints(
+            x,
+            A_ub=[[1, 1, 0, 0], [0, 0, 1, 1]], b_ub=b_eq[:2],
+            A_eq=[[1, 0, 1, 0], [0, 1, 0, 1]], b_eq=b_eq[2:],
+        ),
+    }
 
 
 def lecture_sample_2_cutting_stock() -> dict[str, Any]:
@@ -35,42 +52,43 @@ def lecture_sample_2_cutting_stock() -> dict[str, Any]:
     # P1: 2*45 + 0*30 (dư 10)
     # P2: 1*45 + 1*30 (dư 25)
     # P3: 0*45 + 3*30 (dư 10)
-    trim = [10.0, 25.0, 10.0]
-    # Ràng buộc đủ số lượng: -A x <= -demand
-    A_ub = [
-        [-2.0, -1.0, 0.0],
-        [0.0, -1.0, -3.0],
-    ]
-    b_ub = [-30.0, -40.0]
-    res = solve_lp(trim, A_ub=A_ub, b_ub=b_ub)
-    return {**res, "feasible": verify_lp_constraints(res["x"], A_ub=A_ub, b_ub=b_ub)}
+    trim = [10.0, 25.0, 10.0, 0.0, 0.0]
+    # Trừ đi hai biến dư để chuyển các ngưỡng >= thành đẳng thức.
+    A_eq = [[2.0, 1.0, 0.0, -1.0, 0.0], [0.0, 1.0, 3.0, 0.0, -1.0]]
+    b_eq = [30.0, 40.0]
+    result = solve_lp(trim, A_eq=A_eq, b_eq=b_eq)
+    x = result["x"][:3]
+    return {
+        **result,
+        "x": x,
+        "surplus": result["x"][3:],
+        "feasible": verify_lp_constraints(result["x"], A_eq=A_eq, b_eq=b_eq)
+        and verify_lp_constraints(
+            x, A_ub=[[-2.0, -1.0, 0.0], [0.0, -1.0, -3.0]], b_ub=[-30.0, -40.0]
+        ),
+    }
 
 
-def lecture_sample_3_open_transportation() -> dict[str, Any]:
-    """Đề mẫu 3: Bài vận tải mở (cung 1800 > cầu 1400) -> thêm điểm thu giả E (nhu cầu 400, giá 0)."""
-    # Biến x = [C->A, C->B, C->E_giả, D->A, D->B, D->E_giả]
-    c = [50.0, 80.0, 0.0, 100.0, 40.0, 0.0]
-    A_eq = [
-        [1, 1, 1, 0, 0, 0],  # Phát kho C = 1000
-        [0, 0, 0, 1, 1, 1],  # Phát kho D = 800
-        [1, 0, 0, 1, 0, 0],  # Thu tỉnh A = 800
-        [0, 1, 0, 0, 1, 0],  # Thu tỉnh B = 600
-        [0, 0, 1, 0, 0, 1],  # Thu trạm giả E = 400
-    ]
-    b_eq = [1000.0, 800.0, 800.0, 600.0, 400.0]
-    res = solve_lp(c, A_eq=A_eq, b_eq=b_eq)
-    return {**res, "feasible": verify_lp_constraints(res["x"], A_eq=A_eq, b_eq=b_eq)}
+def lecture_sample_3_open_transportation(
+    *, supply: tuple[float, float] = (1000.0, 800.0)
+) -> dict[str, Any]:
+    """Đề mẫu 3: Cầu (800, 600) và cước cố định, thay cung để thử ba ca cân bằng và mở."""
+    return solve_transportation(supply, [800.0, 600.0], [[50.0, 80.0], [100.0, 40.0]])
 
 
-def lecture_sample_4_boat_to_island_qp() -> dict[str, Any]:
-    """Đề mẫu 4: Điểm gần vị trí thuyền x0=(5, 4) nhất trên đảo đa giác lồi."""
-    x0 = np.array([5.0, 4.0])
-    # Đảo {x1 >= 0, x2 >= 0, x1 + x2 <= 4, x1 <= 3}
-    G = np.array([[1.0, 1.0], [1.0, 0.0], [-1.0, 0.0], [0.0, -1.0]])
-    h = np.array([4.0, 3.0, 0.0, 0.0])
-    res_pgd = nearest_point_polytope(x0, G, h, method="projected_gd")
-    res_fw = nearest_point_polytope(x0, G, h, method="frank_wolfe")
-    return {"projected_gd": res_pgd, "frank_wolfe": res_fw}
+def lecture_sample_4_boat_to_island_qp(*, slanted: bool = False) -> dict[str, Any]:
+    """Đề mẫu 4: Tìm điểm gần thuyền nhất trên đảo hình chữ nhật hoặc đảo có cạnh xiên."""
+    if slanted:
+        x0 = [5.0, 4.0]
+        G = [[1.0, 1.0], [1.0, 0.0], [-1.0, 0.0], [0.0, -1.0]]
+    else:
+        x0 = [6.0, 5.0]
+        G = [[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]]
+    h = [4.0, 3.0, 0.0, 0.0]
+    return {
+        method: nearest_point_polytope(x0, G, h, method=method)
+        for method in ("cvxopt", "projected_gd", "frank_wolfe")
+    }
 
 
 def self_posed_basic() -> dict[str, Any]:

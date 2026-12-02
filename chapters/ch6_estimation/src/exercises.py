@@ -7,6 +7,8 @@ from typing import Any
 
 import numpy as np
 
+from mlmath.ch1 import mat_mul, mat_transpose
+from mlmath.ch3 import numerical_gradient
 from mlmath.ch5 import gradient_descent
 from mlmath.ch6 import (
     GaussianGenerativeClassifier,
@@ -16,7 +18,9 @@ from mlmath.ch6 import (
     grouped_sample_stats,
     map_beta_bernoulli,
     mle_binomial,
+    mle_categorical,
     mle_exponential,
+    mle_multivariate_normal,
     mle_normal_1d,
     mle_poisson,
     ols_simple,
@@ -48,8 +52,74 @@ def lecture_sample_2_ols_line() -> tuple[float, float]:
     return ols_simple(x, y)
 
 
+def _multivariate_normal_mle_example() -> dict[str, Any]:
+    """Tối ưu NLL chuẩn hai chiều trên 4 quan sát, với Sigma = L L^T.
+
+    Trả về hai cặp (mu, Sigma) có shape (2,) và (2, 2), trạng thái hội tụ
+    và NLL đầu/cuối. Mỗi lần tính NLL dùng O(n) thời gian và bộ nhớ cho n
+    quan sát hai chiều. Mỗi gradient sai phân dùng 10 lần tính NLL.
+    """
+    samples = np.array([[3.0, -1.0], [-1.0, -3.0], [1.0, -1.0], [1.0, -3.0]])
+    n = samples.shape[0]
+
+    def lower_factor(theta: np.ndarray) -> np.ndarray:
+        log_l11, l21, log_l22 = theta[2:]
+        return np.array([[np.exp(log_l11), 0.0], [l21, np.exp(log_l22)]])
+
+    def nll(theta: np.ndarray) -> float:
+        lower = lower_factor(theta)
+        diff = samples - theta[:2]
+        # Thế tiến theo từng hàng cho L z_i = x_i - mu.
+        z1 = diff[:, 0] / lower[0, 0]
+        z2 = (diff[:, 1] - lower[1, 0] * z1) / lower[1, 1]
+        half_log_det = theta[2] + theta[4]
+        return float(n * (math.log(2.0 * math.pi) + half_log_det) + 0.5 * np.sum(z1**2 + z2**2))
+
+    result = gradient_descent(
+        nll, lambda theta: numerical_gradient(nll, theta), np.zeros(5), backtracking=True, tol=1e-7
+    )
+    theta = result["x_opt"]
+    lower = lower_factor(theta)
+    return {
+        "closed": mle_multivariate_normal(samples),
+        "gd": (theta[:2], mat_mul(lower, mat_transpose(lower))),
+        "converged": result["converged"],
+        "nll_initial": float(result["history_f"][0]),
+        "nll_final": result["f_opt"],
+    }
+
+
+def _categorical_mle_example() -> dict[str, Any]:
+    """Tối ưu -sum(counts * log(p)) theo hai logit tự do, logit cuối bằng 0.
+
+    Trả về hai vector p có shape (3,), trạng thái hội tụ và NLL đầu/cuối.
+    Mỗi lần tính NLL dùng O(k) thời gian và bộ nhớ cho k hạng mục.
+    Mỗi gradient sai phân dùng 4 lần tính NLL với 3 hạng mục cố định.
+    """
+    counts = np.array([2.0, 3.0, 5.0])
+
+    def log_probabilities(free_logits: np.ndarray) -> np.ndarray:
+        logits = np.append(free_logits, 0.0)
+        shifted = logits - np.max(logits)
+        return shifted - math.log(float(np.sum(np.exp(shifted))))
+
+    def nll(free_logits: np.ndarray) -> float:
+        return -float(np.sum(counts * log_probabilities(free_logits)))
+
+    result = gradient_descent(
+        nll, lambda logits: numerical_gradient(nll, logits), np.zeros(2), backtracking=True, tol=1e-7
+    )
+    return {
+        "closed": mle_categorical(counts),
+        "gd": np.exp(log_probabilities(result["x_opt"])),
+        "converged": result["converged"],
+        "nll_initial": float(result["history_f"][0]),
+        "nll_final": result["f_opt"],
+    }
+
+
 def lecture_sample_3_mle_suite() -> dict[str, Any]:
-    """Đề mẫu 3: MLE cho Chuẩn, Nhị thức, Poisson, Mũ (đối chiếu cực tiểu hóa -log L bằng Ch5 GD)."""
+    """Đề mẫu 3: Đối chiếu MLE của sáu phân phối bằng cách cực tiểu hóa -log L."""
     rng = np.random.default_rng(42)
 
     # 1. Phân phối Chuẩn N(mu, sigma^2): cực tiểu hóa NLL theo (mu, tau = sigma^2)
@@ -109,6 +179,8 @@ def lecture_sample_3_mle_suite() -> dict[str, Any]:
         "binomial": {"closed": p_hat, "gd": float(gd_bin["x_opt"][0])},
         "poisson": {"closed": lam_pois, "gd": float(gd_pois["x_opt"][0])},
         "exponential": {"closed": lam_exp, "gd": float(gd_exp["x_opt"][0])},
+        "multivariate_normal": _multivariate_normal_mle_example(),
+        "categorical": _categorical_mle_example(),
     }
 
 

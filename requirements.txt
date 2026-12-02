@@ -10,7 +10,5 @@ pytest>=8.0.0
 scikit-learn>=1.4.0
 jupyter>=1.0.0
 
-# Chương 5: Tối ưu hóa lồi / QP
-# Lưu ý trên Windows + Python 3.12: nếu cài cvxopt gặp lỗi build C++,
-# có thể bỏ qua cvxopt và dùng scipy.optimize.linprog / scipy.optimize.minimize (hoặc cài qua conda).
-# cvxopt>=1.3.2
+# Chương 5: Quy hoạch toàn phương
+cvxopt>=1.3.2

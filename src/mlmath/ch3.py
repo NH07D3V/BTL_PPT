@@ -33,7 +33,22 @@ def numerical_gradient_forward(
     x: ArrayLike,
     delta: float = 1e-5,
 ) -> NDArray[np.float64]:
-    """Tính gần đúng gradient bằng sai phân tiến: (f(x + delta*e_i) - f(x)) / delta, sai số o(delta)."""
+    """Tính gradient bằng sai phân tiến (f(x + delta*e_i) - f(x)) / delta.
+
+    Sai số cắt cụt là O(delta) nếu các đạo hàm riêng bậc hai liên tục
+    trong lân cận x. Thuật toán gọi f n + 1 lần và sao chép O(n^2) phần tử.
+
+    Args:
+        f: Hàm nhận mảng shape (n,) và trả về một số thực.
+        x: Điểm lấy gradient, shape (n,).
+        delta: Bước sai phân dương hữu hạn.
+
+    Returns:
+        Gradient xấp xỉ dạng mảng float64, shape (n,).
+
+    Raises:
+        ValueError: Nếu x không phải vector hợp lệ hoặc delta không hợp lệ.
+    """
     d = _validate_delta(delta)
     vx = validate_vector(x, name="x")
     n = vx.shape[0]
@@ -51,7 +66,22 @@ def numerical_gradient(
     x: ArrayLike,
     delta: float = 1e-5,
 ) -> NDArray[np.float64]:
-    """Tính gần đúng gradient bằng sai phân trung tâm: (f(x + delta*e_i) - f(x - delta*e_i)) / (2*delta)."""
+    """Tính gradient bằng sai phân trung tâm (f(x + delta*e_i) - f(x - delta*e_i)) / (2*delta).
+
+    Sai số cắt cụt là O(delta^2) nếu các đạo hàm riêng bậc ba liên tục
+    trong lân cận x. Thuật toán gọi f 2*n lần và sao chép O(n^2) phần tử.
+
+    Args:
+        f: Hàm nhận mảng shape (n,) và trả về một số thực.
+        x: Điểm lấy gradient, shape (n,).
+        delta: Bước sai phân dương hữu hạn.
+
+    Returns:
+        Gradient xấp xỉ dạng mảng float64, shape (n,).
+
+    Raises:
+        ValueError: Nếu x không phải vector hợp lệ hoặc delta không hợp lệ.
+    """
     d = _validate_delta(delta)
     vx = validate_vector(x, name="x")
     n = vx.shape[0]

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from mlmath.ch4 import (
     CategoricalNaiveBayes,
@@ -12,6 +13,8 @@ from mlmath.ch4 import (
     binomial_pmf,
     discrete_summary,
     joint_discrete_analysis,
+    sample_exponential,
+    sample_uniform,
     total_probability,
 )
 
@@ -104,4 +107,37 @@ def self_posed_ml_naive_bayes() -> dict[str, Any]:
         "preds": preds,
         "proba": proba,
         "accuracy": acc,
+    }
+
+
+def simulate_distribution_samples(
+    size: int = 20_000,
+    seed: int = 42,
+) -> dict[str, NDArray[np.signedinteger] | NDArray[np.float64]]:
+    """Sinh mẫu cho ví dụ so sánh năm phân phối trong thời gian và bộ nhớ O(size).
+
+    Dùng NumPy cho nhị thức, Poisson và chuẩn. Dùng biến đổi ngược
+    X = a + (b - a)U cho đều và X = -log(1 - U)/λ cho mũ.
+
+    Args:
+        size: Số mẫu dương của mỗi phân phối.
+        seed: Số nguyên không âm dùng để khởi tạo bộ sinh NumPy.
+
+    Returns:
+        Từ điển gồm năm mảng kích thước (size,), với khóa binomial, poisson,
+        normal, uniform và exponential. Hai mảng rời rạc chứa số nguyên.
+
+    Raises:
+        ValueError: Nếu size không phải số nguyên dương hoặc seed âm.
+    """
+    if isinstance(size, bool) or not isinstance(size, (int, np.integer)) or size < 1:
+        raise ValueError("size phải là số nguyên dương.")
+
+    rng = np.random.default_rng(seed)
+    return {
+        "binomial": rng.binomial(n=12, p=0.35, size=size),
+        "poisson": rng.poisson(lam=4.0, size=size),
+        "normal": rng.normal(loc=1.0, scale=1.5, size=size),
+        "uniform": sample_uniform(-1.0, 3.0, size, rng=rng),
+        "exponential": sample_exponential(1.5, size, rng=rng),
     }

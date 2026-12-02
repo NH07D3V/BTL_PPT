@@ -131,6 +131,60 @@ def verify_lp_constraints(
     return True
 
 
+def solve_transportation(supply: ArrayLike, demand: ArrayLike, costs: ArrayLike) -> dict[str, Any]:
+    """Tối thiểu hóa tổng cước sum(costs[i, j] * shipments[i, j]).
+
+    Args:
+        supply: Cung không âm của m điểm phát, shape (m,).
+        demand: Cầu không âm của n điểm thu, shape (n,).
+        costs: Đơn giá hữu hạn cho mỗi tuyến, shape (m, n).
+
+    Returns:
+        Nghiệm LP cùng ma trận shipments (có thể gồm một hàng hoặc cột giả),
+        cung/cầu sau cân bằng, chỉ số điểm giả bắt đầu từ 0 và cờ feasible.
+
+    Raises:
+        ValueError: Kích thước không khớp, cung/cầu âm hoặc LP không có nghiệm tối ưu.
+
+    Mô hình có m*n biến và m+n đẳng thức sau khi cân bằng.
+    """
+    source_totals = validate_vector(supply, name="supply")
+    destination_totals = validate_vector(demand, name="demand")
+    route_costs = as_float_array(costs, ndim=2, name="costs")
+    if route_costs.shape != (source_totals.size, destination_totals.size):
+        raise ValueError("Kích thước ma trận cước phải khớp số điểm phát và điểm thu.")
+    if np.any(source_totals < 0.0) or np.any(destination_totals < 0.0):
+        raise ValueError("Cung và cầu phải không âm.")
+
+    excess = float(np.sum(source_totals) - np.sum(destination_totals))
+    dummy_source = None
+    dummy_destination = None
+    if excess > 1e-10:
+        dummy_destination = destination_totals.size
+        destination_totals = np.append(destination_totals, excess)
+        route_costs = np.pad(route_costs, ((0, 0), (0, 1)))
+    elif excess < -1e-10:
+        dummy_source = source_totals.size
+        source_totals = np.append(source_totals, -excess)
+        route_costs = np.pad(route_costs, ((0, 1), (0, 0)))
+
+    m, n = route_costs.shape
+    source_constraints = np.repeat(np.eye(m), n, axis=1)
+    destination_constraints = np.tile(np.eye(n), (1, m))
+    A_eq = np.vstack((source_constraints, destination_constraints))
+    b_eq = np.concatenate((source_totals, destination_totals))
+    result = solve_lp(route_costs.ravel(), A_eq=A_eq, b_eq=b_eq)
+    return {
+        **result,
+        "shipments": result["x"].reshape(m, n),
+        "supply": source_totals,
+        "demand": destination_totals,
+        "dummy_source": dummy_source,
+        "dummy_destination": dummy_destination,
+        "feasible": verify_lp_constraints(result["x"], A_eq=A_eq, b_eq=b_eq),
+    }
+
+
 def gradient_descent(
     f: ScalarFunc,
     grad_f: GradFunc,
@@ -303,13 +357,63 @@ def nearest_point_polytope(
     max_iter: int = 1000,
     tol: float = 1e-6,
 ) -> dict[str, Any]:
-    """Tìm điểm gần x0 nhất trên đa diện lồi {x : Gx <= h} bằng Dykstra Projection hoặc Frank-Wolfe."""
+    """Tìm điểm gần x0 nhất trên đa diện lồi {x : Gx <= h}.
+
+    Args:
+        x0: Điểm cần chiếu, shape (d,).
+        G: Ma trận bất đẳng thức, shape (m, d).
+        h: Vế phải của bất đẳng thức, shape (m,).
+        method: 'projected_gd' (Dykstra), 'frank_wolfe' hoặc 'cvxopt'.
+        max_iter: Số vòng lặp tối đa.
+        tol: Dung sai dừng.
+
+    Returns:
+        Nghiệm shape (d,), khoảng cách, giá trị mục tiêu, trạng thái hội tụ
+        và số vòng lặp. CVXOPT chỉ cung cấp giá trị mục tiêu cuối trong history_f.
+
+    Raises:
+        ValueError: Kích thước hoặc phương pháp sai, hoặc CVXOPT không giải được.
+
+    CVXOPT giải QP d biến và m bất đẳng thức với P = I và q = -x0.
+    """
     vx0 = validate_vector(x0, name="x0")
     mat_g = as_float_array(G, ndim=2, name="G")
     vh = validate_vector(h, name="h")
     m, d = mat_g.shape
     if vx0.shape[0] != d or vh.shape[0] != m:
         raise ValueError("Kích thước x0, G, h không tương thích.")
+
+    if method == "cvxopt":
+        from cvxopt import matrix, solvers
+
+        if max_iter < 1 or not np.isfinite(tol) or tol <= 0.0:
+            raise ValueError("CVXOPT yêu cầu max_iter >= 1 và tol hữu hạn, dương.")
+        solver_tol = min(tol, 1e-9)
+        options = {
+            "show_progress": False,
+            "maxiters": max_iter,
+            "abstol": solver_tol,
+            "reltol": solver_tol,
+            "feastol": solver_tol,
+        }
+        try:
+            result = solvers.qp(
+                matrix(np.eye(d)), matrix(-vx0), matrix(mat_g), matrix(vh), options=options
+            )
+        except (ArithmeticError, ValueError) as error:
+            raise ValueError(f"CVXOPT không giải được bài toán QP: {error}") from error
+        if result["status"] != "optimal":
+            raise ValueError(f"CVXOPT không trả nghiệm tối ưu: {result['status']}.")
+
+        x = np.asarray(result["x"], dtype=np.float64).ravel()
+        distance = vec_norm_2(x - vx0)
+        return {
+            "x_opt": x,
+            "distance": distance,
+            "history_f": np.array([0.5 * distance**2]),
+            "converged": True,
+            "n_iter": result["iterations"],
+        }
 
     if method == "frank_wolfe":
         # Tìm một điểm chấp nhận được khởi đầu bằng solve_lp với bounds tự do (None, None)
@@ -342,7 +446,7 @@ def nearest_point_polytope(
         }
 
     if method != "projected_gd":
-        raise ValueError("method phải là 'projected_gd' (Dykstra) hoặc 'frank_wolfe'.")
+        raise ValueError("method phải là 'projected_gd', 'frank_wolfe' hoặc 'cvxopt'.")
 
     # Thuật toán chiếu Dykstra lên giao các nửa không gian {x : g_i^T x <= h_i}
     x = vx0.copy()

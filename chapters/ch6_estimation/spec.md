@@ -29,7 +29,10 @@
 ## 2. Đề mẫu từ bài giảng (`chapters/ch6_estimation/src/exercises.py`)
 1. Thu nhập hộ gia đình cho theo bảng khoảng (365 hộ): tính $\bar{x}$, $S^2$, $S'^2$, độ lệch chuẩn và khoảng tin cậy cho thu nhập trung bình.
 2. Xấp xỉ $f(x) = a + bx$ từ bảng số liệu $(x_i, y_i)$ bằng OLS.
-3. MLE cho $(\mu, \sigma^2)$ phân phối chuẩn; MLE cho $p$ nhị thức $B(n,p)$, $\lambda$ Poisson, $\lambda$ mũ.
+3. MLE cho chuẩn một chiều, nhị thức, Poisson, mũ, chuẩn hai chiều và categorical. Hai ví dụ bổ sung:
+   - **Chuẩn hai chiều.** Bốn quan sát $(3,-1), (-1,-3), (1,-1), (1,-3)$ tạo thành ma trận $X$ kích thước $(4,2)$. Ước lượng đồng thời $\mu$ và $\Sigma=LL^T$ bằng cách cực tiểu hóa $-\log L$ theo $(\mu_1,\mu_2,a,b,c)$ với $L=\begin{pmatrix}e^a&0\\b&e^c\end{pmatrix}$. Tính hạng toàn phương bằng thế tiến cho $Lz_i=x_i-\mu$. Khởi tạo ở $\mu=0$, $L=I$. Đáp án tính tay là $\hat\mu=(1,-2)$ và $\hat\Sigma=\begin{pmatrix}2&1\\1&1\end{pmatrix}$ khi chia cho $n=4$.
+   - **Categorical.** Ba hạng mục có số đếm $(2,3,5)$. Cực tiểu hóa $-\sum_j c_j\log p_j$ theo hai logit tự do với logit cuối bằng $0$. Tính log-softmax sau khi trừ logit lớn nhất và khởi tạo ở các logit bằng $0$. Đáp án tính tay là $\hat p=(0.2,0.3,0.5)$.
+   - **Đầu ra và kiểm chứng.** Dùng `mlmath.ch5.gradient_descent` cho cả hai bài. Sau tối ưu, tính nghiệm đóng để đối chiếu. `lecture_sample_3_mle_suite` bổ sung hai mục `multivariate_normal` và `categorical`, mỗi mục có `closed`, `gd`, `converged`, `nll_initial`, `nll_final`. Nghiệm chuẩn hai chiều là cặp $(\mu,\Sigma)$, nghiệm categorical là vector $p$. Kiểm tra hội tụ, NLL giảm, sai số tuyệt đối từng phần tử của cả hai nghiệm dưới $10^{-5}$ so với đáp án tính tay, $\Sigma$ xác định dương, và các $p_j$ dương với tổng bằng $1$.
 4. MAP cho xác suất thành công Bernoulli với tiên nghiệm $\text{Beta}(\alpha, \beta)$.
 
 ---

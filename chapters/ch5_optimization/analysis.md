@@ -31,8 +31,25 @@ Thí nghiệm tối ưu hàm toàn phương $f(x) = \frac{1}{2}x^T A x - b^T x$ 
    - Ba kiểu cắt $P_1(2\times 45\text{ dư }10)$, $P_2(1\times 45 + 1\times 30\text{ dư }25)$, $P_3(3\times 30\text{ dư }10)$; tối thiểu hóa tổng phần dư $10x_1 + 25x_2 + 10x_3$.
    - Thêm 2 biến dư $e_1, e_2 \ge 0$ để đưa ràng buộc $2x_1 + x_2 \ge 30, x_2 + 3x_3 \ge 40$ về dạng chuẩn $2x_1 + x_2 - e_1 = 30$, $x_2 + 3x_3 - e_2 = 40$, $x, e \ge 0$.
    - Phương án LP liên tục tối ưu gồm `15` thanh kiểu $P_1$ và `13.333` thanh kiểu $P_3$ ($e_1 = e_2 = 0$), tổng phần dư nhỏ nhất **`283.333`** cm (`feasible=True`).
-3. **Vận tải mở:** cung `1800` $>$ cầu `1400` $\Rightarrow$ thêm trạm thu giả $E$ nhu cầu `400`, cước `0` đưa thẳng về dạng chuẩn cân bằng $A_{eq} x = b_{eq}, x \ge 0$; thu được `x = [800, 0, 200, 0, 600, 200]`, tổng chi phí thực tế vẫn là **`64,000`** nghìn đồng.
-4. **Thuyền `(5, 4)` tới đảo `{x1+x2<=4, x1<=3, x>=0}`:** Projected GD (Dykstra) và Frank–Wolfe cùng hội tụ sau **2 bước** tới `(2.5, 1.5)` với khoảng cách tối thiểu `3.535534` ($= 5/\sqrt{2}$).
+3. **Vận tải cân bằng và vận tải mở:** Dùng chung cầu `[800, 600]` và cước của bài nhà xuất bản. Sau khi cân bằng, mỗi hàng của kế hoạch ứng với một điểm phát và mỗi cột ứng với một điểm thu. Mã giải LP ở dạng $A_{eq} x=b_{eq}, x\ge0$ và test đối chiếu từng tuyến, tổng các hàng/cột và chi phí với nghiệm tính tay.
+
+   | Trường hợp | Cung ban đầu | Điểm giả | Kế hoạch tối ưu theo hàng | Chi phí (nghìn đồng) |
+   |---|---|---|---|---:|
+   | $S=R$ | `[800, 600]` | — | `[[800, 0], [0, 600]]` | 64000 |
+   | $S>R$ | `[1000, 800]` | Thu 400, cước 0 | `[[800, 0, 200], [0, 600, 200]]` | 64000 |
+   | $S<R$ | `[800, 400]` | Phát 200, cước 0 | `[[800, 0], [0, 400], [0, 200]]` | 56000 |
+
+   Trong ca thiếu cung, 200 cuốn từ điểm phát giả biểu diễn phần nhu cầu của B chưa được đáp ứng bằng hàng thật.
+
+4. **Thuyền đến đảo:** Với $a=(6,5)$ và đảo $[0,4]\times[0,3]$, mỗi tọa độ của điểm gần nhất là tọa độ tương ứng của thuyền được giới hạn vào khoảng của đảo. Đáp án là $(4,3)$ và khoảng cách $2\sqrt2$. Khi viết $\tfrac12\|x-a\|^2$ theo dạng QP, lấy $P=I$, $q=-a$ và bỏ hằng số $\tfrac12a^Ta$. Chạy trên cùng $G,h$ cho kết quả sau.
+
+   | Phương pháp | Nghiệm (làm tròn 6 chữ số) | Khoảng cách | Vòng lặp |
+   |---|---|---:|---:|
+   | CVXOPT 1.3.3 | $(4,3)$ | 2.828427 | 5 |
+   | Gradient chiếu (Dykstra) | $(4,3)$ | 2.828427 | 2 |
+   | Frank–Wolfe | $(4,3)$ | 2.828427 | 1 |
+
+   Cả ba nghiệm thỏa $Gx\le h$. Với biến thể thuyền $(5,4)$ và đảo có cạnh xiên $x_1+x_2\le 4$, $x_1\le3$, $x\ge0$, cả ba phương pháp cho nghiệm $(2.5,1.5)$, khoảng cách $5/\sqrt2$ và lần lượt dùng 6, 2, 2 vòng lặp. Số vòng lặp phản ánh tiêu chuẩn dừng của từng bộ giải trên hai ví dụ này.
 
 ---
 

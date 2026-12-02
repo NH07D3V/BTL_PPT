@@ -1,8 +1,11 @@
 """Tests kiểm chứng độc lập cho đề mẫu & 2 bài tự đặt Chương 6."""
 
+import math
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+import pytest
 
 from chapters.ch6_estimation.src.exercises import (
     lecture_sample_1_365_households,
@@ -47,6 +50,46 @@ def test_lecture_samples_ch6():
         curve[-1]["map_beta_2_8"] - curve[-1]["mle"]
     )
     assert np.isclose(curve[0]["map_uniform"], curve[0]["mle"])
+
+
+@pytest.fixture(scope="module")
+def mle_suite() -> dict[str, Any]:
+    return lecture_sample_3_mle_suite()
+
+
+@pytest.mark.parametrize("method", ["closed", "gd"])
+def test_multivariate_normal_mle_matches_hand_solution(mle_suite: dict[str, Any], method: str) -> None:
+    mu, sigma = mle_suite["multivariate_normal"][method]
+    assert np.max(np.abs(mu - np.array([1.0, -2.0]))) < 1e-5
+    assert np.max(np.abs(sigma - np.array([[2.0, 1.0], [1.0, 1.0]]))) < 1e-5
+    np.testing.assert_array_equal(sigma, sigma.T)
+    assert np.all(np.linalg.eigvalsh(sigma) > 0.0)
+
+
+@pytest.mark.parametrize("method", ["closed", "gd"])
+def test_categorical_mle_matches_hand_solution(mle_suite: dict[str, Any], method: str) -> None:
+    p = mle_suite["categorical"][method]
+    assert np.max(np.abs(p - np.array([0.2, 0.3, 0.5]))) < 1e-5
+    assert np.all(p > 0.0)
+    assert math.isclose(float(np.sum(p)), 1.0, rel_tol=0.0, abs_tol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("distribution", "initial_nll", "optimal_nll"),
+    [
+        ("multivariate_normal", 4 * math.log(2 * math.pi) + 16, 4 * (math.log(2 * math.pi) + 1)),
+        ("categorical", 10 * math.log(3), -(2 * math.log(0.2) + 3 * math.log(0.3) + 5 * math.log(0.5))),
+    ],
+    ids=["multivariate_normal", "categorical"],
+)
+def test_numerical_mle_converges_and_reduces_nll(
+    mle_suite: dict[str, Any], distribution: str, initial_nll: float, optimal_nll: float
+) -> None:
+    result = mle_suite[distribution]
+    assert result["converged"]
+    assert result["nll_final"] < result["nll_initial"]
+    assert result["nll_initial"] == pytest.approx(initial_nll, rel=0, abs=1e-12)
+    assert result["nll_final"] == pytest.approx(optimal_nll, rel=0, abs=1e-10)
 
 
 def test_self_posed_basic_bias_and_10k_coverage():

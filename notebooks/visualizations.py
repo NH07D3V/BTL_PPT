@@ -52,7 +52,11 @@ def plot_ch3_numerical_diff_error(
     save_path: str | None = None,
     show: bool = True,
 ) -> None:
-    """Ch3: Vẽ sai số sai phân tiến o(delta) và sai phân trung tâm o(delta^2) theo delta trên thang log-log."""
+    """Vẽ sai số đo được trên thang log-log với bậc cắt cụt của hai sai phân.
+
+    Sai phân tiến có sai số cắt cụt O(delta) với hàm khả vi liên tục bậc hai.
+    Sai phân trung tâm có sai số cắt cụt O(delta^2) với hàm khả vi liên tục bậc ba.
+    """
     import matplotlib
     if not show:
         matplotlib.use("Agg")
@@ -73,8 +77,8 @@ def plot_ch3_numerical_diff_error(
     err_ctr = [float(np.linalg.norm(numerical_gradient(f, x0, delta=d) - exact)) for d in deltas]
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
-    ax.loglog(deltas, err_fwd, "o-", label="Sai phân tiến o(delta)")
-    ax.loglog(deltas, err_ctr, "s-", label="Sai phân trung tâm o(delta^2)")
+    ax.loglog(deltas, err_fwd, "o-", label="Sai phân tiến, cắt cụt O(delta)")
+    ax.loglog(deltas, err_ctr, "s-", label="Sai phân trung tâm, cắt cụt O(delta^2)")
     ax.set_xlabel("Bước delta (log scale)")
     ax.set_ylabel("Sai số ||grad_num - grad_exact||_2 (log scale)")
     ax.set_title("Sai số đạo hàm số theo bước delta")
@@ -179,6 +183,93 @@ def plot_ch4_lln_clt_and_histograms(
     axes[2].legend()
 
     fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)
+    if show:
+        plt.show()
+    plt.close(fig)
+
+
+def plot_ch4_distribution_comparison(
+    save_path: str | None = None,
+    show: bool = True,
+) -> None:
+    """Vẽ tần suất c_k/N hoặc mật độ histogram c_i/(N Δ_i) và PMF/PDF lý thuyết.
+
+    Args:
+        save_path: Đường dẫn lưu hình, hoặc None nếu chỉ hiển thị.
+        show: Bật cửa sổ Matplotlib nếu True.
+
+    Returns:
+        None. Hình gồm năm biểu đồ từ năm mảng mẫu có kích thước (20_000,).
+
+    Raises:
+        OSError: Nếu không thể ghi hình vào đường dẫn đã cho.
+
+    Việc chuẩn bị biểu đồ dùng O(N + K) thao tác và bộ nhớ, với N là số mẫu
+    mỗi phân phối và K là số điểm tính PMF/PDF, khi giữ cố định số khoảng histogram.
+    """
+    import matplotlib
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from chapters.ch4_probability.src.exercises import simulate_distribution_samples
+    from mlmath.ch4 import binomial_pmf, exponential_pdf, normal_pdf, poisson_pmf, uniform_pdf
+
+    samples = simulate_distribution_samples()
+    fig = plt.figure(figsize=(13, 7.4), layout="constrained")
+    layout = fig.add_gridspec(2, 6)
+    axes = (
+        fig.add_subplot(layout[0, :3]),
+        fig.add_subplot(layout[0, 3:]),
+        fig.add_subplot(layout[1, :2]),
+        fig.add_subplot(layout[1, 2:4]),
+        fig.add_subplot(layout[1, 4:]),
+    )
+
+    binomial_grid = np.arange(13)
+    poisson_grid = np.arange(max(12, int(samples["poisson"].max())) + 1)
+    discrete = (
+        ("binomial", "Nhị thức ($n=12$, $p=0.35$)", binomial_grid,
+         [binomial_pmf(k, 12, 0.35) for k in binomial_grid]),
+        ("poisson", r"Poisson ($\lambda=4$)", poisson_grid,
+         [poisson_pmf(k, 4.0) for k in poisson_grid]),
+    )
+    for ax, (name, title, grid, probabilities) in zip(axes[:2], discrete):
+        counts = np.bincount(samples[name], minlength=grid.size)
+        ax.bar(grid, counts[grid] / samples[name].size, color="tab:blue", alpha=0.45,
+               label="Tần suất tương đối")
+        ax.plot(grid, probabilities, "o", color="tab:red", markersize=4, label="PMF lý thuyết")
+        ax.set_xticks(grid[::2])
+        ax.set(xlabel="Giá trị k", ylabel="Xác suất", title=title)
+
+    normal_grid = np.linspace(samples["normal"].min(), samples["normal"].max(), 300)
+    uniform_grid = np.array([-1.4, np.nextafter(-1.0, -np.inf), -1.0,
+                             3.0, np.nextafter(3.0, np.inf), 3.4])
+    exponential_grid = np.linspace(0.0, samples["exponential"].max(), 300)
+    continuous = (
+        ("normal", r"Chuẩn ($\mu=1$, $\sigma=1.5$)", normal_grid,
+         normal_pdf(normal_grid, 1.0, 1.5)),
+        ("uniform", "Đều trên $[-1, 3]$", uniform_grid, uniform_pdf(uniform_grid, -1.0, 3.0)),
+        ("exponential", r"Mũ ($\lambda=1.5$)", exponential_grid,
+         exponential_pdf(exponential_grid, 1.5)),
+    )
+    for ax, (name, title, grid, densities) in zip(axes[2:], continuous):
+        ax.hist(samples[name], bins=36, density=True, color="tab:blue", alpha=0.45,
+                label="Histogram chuẩn hóa")
+        ax.plot(grid, densities, color="tab:red", linewidth=1.7, label="PDF lý thuyết")
+        ax.set(xlabel="Giá trị x", ylabel="Mật độ xác suất", title=title)
+        ax.margins(y=0.24)
+
+    for ax in axes:
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", alpha=0.25)
+        ax.legend(loc="upper right", fontsize="small")
+    fig.suptitle("So sánh mẫu mô phỏng và phân phối lý thuyết\n"
+                 "20 000 mẫu mỗi phân phối, hạt giống ngẫu nhiên 42")
+
     if save_path:
         fig.savefig(save_path, dpi=150)
     if show:

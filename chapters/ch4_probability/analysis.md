@@ -29,3 +29,19 @@
 | `3.0` | `0.00292` | `0.11111` | **`38.1×`** |
 
 Cận Chebyshev lỏng vì chỉ dùng trung bình và phương sai (đúng cho *mọi* phân phối có phương sai hữu hạn), không khai thác đuôi hàm mũ của phân phối chuẩn.
+
+## 3. So sánh năm phân phối với mô phỏng
+
+Mỗi phân phối có $N=20\,000$ mẫu từ cùng một bộ sinh `numpy.random.default_rng(42)` trên NumPy 2.5.5. Bảng ghi trung bình mẫu $\bar X$, phương sai mẫu hiệu chỉnh $s^2$ (`ddof=1`), sai lệch trung bình theo đơn vị sai số chuẩn $\sqrt{\operatorname{Var}(X)/N}$ và sai lệch tương đối của phương sai.
+
+| Phân phối | Nguồn sinh mẫu | Kỳ vọng | Phương sai lý thuyết | $\bar X$ | $s^2$ | Sai lệch trung bình (số SE) | Sai lệch phương sai |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Nhị thức $(12,0.35)$ | NumPy `Generator.binomial` | 4.2 | 2.73 | 4.20075 | 2.74599 | 0.064 | 0.586% |
+| Poisson $(4)$ | NumPy `Generator.poisson` | 4 | 4 | 4.01060 | 4.04029 | 0.750 | 1.007% |
+| Chuẩn $(\mu=1,\sigma=1.5)$ | NumPy `Generator.normal` | 1 | 2.25 | 1.00068 | 2.26657 | 0.064 | 0.736% |
+| Đều trên $[-1,3]$ | `mlmath.ch4.sample_uniform`, biến đổi ngược | 1 | $4/3$ | 1.01111 | 1.34351 | 1.361 | 0.763% |
+| Mũ $(\lambda=1.5)$ | `mlmath.ch4.sample_exponential`, biến đổi ngược | $2/3$ | $4/9$ | 0.66624 | 0.45865 | 0.091 | 3.197% |
+
+Cả năm phân phối đều đạt ngưỡng 5 sai số chuẩn cho trung bình và 8% cho phương sai. Sai lệch lớn nhất lần lượt là 1.361 sai số chuẩn ở phân phối đều và 3.197% ở phân phối mũ.
+
+[Hình so sánh năm phân phối](../../docs/ch4_distribution_comparison.png) dùng PMF/PDF tự cài trong `mlmath.ch4`. Phân phối Poisson được vẽ từ 0 đến 13, là giá trị mẫu lớn nhất, với mọi tần suất tính trên 20.000 mẫu. Ba histogram liên tục có tổng diện tích bằng 1.

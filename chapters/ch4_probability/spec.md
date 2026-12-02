@@ -44,3 +44,23 @@
 ### Bài 4.2 (Ứng dụng ML): Phân loại dữ liệu rời rạc bằng `CategoricalNaiveBayes`
 - **Dữ liệu đầu vào cụ thể:** `160` mẫu train / `40` mẫu test (`default_rng(42)`), 4 đặc trưng rời rạc $\in \{0,1,2,3\}$, làm trơn Laplace $\alpha = 1.0$.
 - **Đáp án & Oracle đối chiếu:** `sklearn.naive_bayes.CategoricalNB(alpha=1.0)` (khớp xác suất tuyệt đối, accuracy `97.5%`).
+
+---
+
+## 4. Minh họa năm phân phối bằng mô phỏng
+
+Sinh $N = 20\,000$ mẫu cho mỗi phân phối bằng một bộ sinh `numpy.random.default_rng(42)`, theo thứ tự trong bảng. Tính trung bình và phương sai mẫu hiệu chỉnh ($ddof=1$), rồi đối chiếu với kỳ vọng và phương sai lý thuyết.
+
+| Phân phối | Tham số | Kỳ vọng | Phương sai | Nguồn sinh mẫu |
+|---|---|---:|---:|---|
+| Nhị thức | $n=12$, $p=0.35$ | $np=4.2$ | $np(1-p)=2.73$ | NumPy `Generator.binomial` |
+| Poisson | $\lambda=4$ | $\lambda=4$ | $\lambda=4$ | NumPy `Generator.poisson` |
+| Chuẩn | $\mu=1$, $\sigma=1.5$ | $\mu=1$ | $\sigma^2=2.25$ | NumPy `Generator.normal` |
+| Đều | $[a,b]=[-1,3]$ | $(a+b)/2=1$ | $(b-a)^2/12=4/3$ | `mlmath.ch4.sample_uniform`, $X=a+(b-a)U$ |
+| Mũ | Tham số tốc độ $\lambda=1.5$ | $1/\lambda=2/3$ | $1/\lambda^2=4/9$ | `mlmath.ch4.sample_exponential`, $X=-\ln(1-U)/\lambda$ |
+
+`simulate_distribution_samples(size=20_000, seed=42)` trả về một từ điển có năm mảng kích thước `(size,)` với các khóa `binomial`, `poisson`, `normal`, `uniform`, `exponential`. `size` là số nguyên dương. Với `size=1`, hàm vẫn sinh mẫu để dùng lại trong ví dụ khác. Bài đối chiếu dùng phương sai hiệu chỉnh nên cần ít nhất hai mẫu.
+
+`plot_ch4_distribution_comparison` vẽ một hình gồm năm biểu đồ và xuất [PNG](../../docs/ch4_distribution_comparison.png) khi truyền đường dẫn. Nhị thức và Poisson dùng tần suất $\#\{X_i=k\}/N$ và PMF từ `binomial_pmf`, `poisson_pmf`. Mẫu số $N$ gồm cả các quan sát ngoài miền hiển thị nếu giới hạn trục Poisson. Chuẩn, đều và mũ dùng histogram có tổng diện tích bằng 1 và PDF từ `normal_pdf`, `uniform_pdf`, `exponential_pdf`. Nhãn trục tung phân biệt xác suất với mật độ xác suất.
+
+Kiểm chứng tính tái lập với seed cố định, số lượng và miền giá trị của từng mảng, cùng sai số $|\bar X-\mathbb{E}[X]|\leq 5\sqrt{\operatorname{Var}(X)/N}$ và $|s^2-\operatorname{Var}(X)|\leq 0.08\operatorname{Var}(X)$. Kiểm tra riêng hàm vẽ xuất tệp PNG.

@@ -44,6 +44,27 @@ Mỗi lần tăng cỡ mẫu $n$ gấp $4\times$, sai số RMSE giảm gần đ�
 - **MLE Suite (công thức đóng vs Ch5 GD cực tiểu hóa NLL):** Chuẩn `(4.546298, 1.918641)`, Nhị thức `0.700000`, Poisson `3.250000`, Mũ `1.835686` (khớp nhau tới `1e-5`–`1e-9`).
 - **GaussianGenerativeClassifier (3 lớp 2D, 180 train / 60 test):** `Train Acc = 99.44%`, `Test Acc = 98.33%`, tương đương `QuadraticDiscriminantAnalysis` của `scikit-learn`.
 
+### F. Kiểm chứng số cho chuẩn hai chiều và categorical trong Đề mẫu 3
+
+**Chuẩn hai chiều.** Với bốn điểm $(3,-1), (-1,-3), (1,-1), (1,-3)$, lấy trung bình mẫu và chia tổng tích ngoài của các sai lệch cho $n=4$ cho $\hat\mu=(1,-2)$ và $\hat\Sigma=\begin{pmatrix}2&1\\1&1\end{pmatrix}$. Đặt $\Sigma=LL^T$ với $L=\begin{pmatrix}e^a&0\\b&e^c\end{pmatrix}$. Thế tiến trong hệ $Lz_i=x_i-\mu$ cho hai tọa độ $z_{i1}=(x_{i1}-\mu_1)e^{-a}$ và $z_{i2}=(x_{i2}-\mu_2-bz_{i1})e^{-c}$. Khi đó $\tfrac12\log\det\Sigma=a+c$, và âm log-likelihood (NLL) là
+
+$$-\log L_X=n\bigl(\log(2\pi)+a+c\bigr)+\frac12\sum_{i=1}^n\|z_i\|_2^2.$$
+
+**Categorical.** Với các số đếm $c=(2,3,5)$, công thức đóng $\hat p_j=c_j/\sum_l c_l$ cho $(0.2,0.3,0.5)$. Đặt $\ell=(u,v,0)$ và $s=\ell-\max_j\ell_j$ để tính ổn định $\log p_j=s_j-\log\sum_l e^{s_l}$. NLL của các quan sát categorical là
+
+$$-\log L_C=-\sum_j c_j\log p_j.$$
+
+Cả hai phép tối ưu dùng `gradient_descent` của Chương 5 với backtracking và ngưỡng chuẩn gradient $10^{-7}$. Gradient sai phân trung tâm lấy từ Chương 3. Tham số khởi tạo bằng $0$, tương ứng với $(\mu,\Sigma)=(0,I)$ và $p=(1/3,1/3,1/3)$. Hàm tính nghiệm đóng được gọi sau tối ưu để đối chiếu.
+
+| Phân phối | Hội tụ | NLL lúc đầu | NLL lúc cuối | Sai số tuyệt đối lớn nhất so với đáp án tính tay |
+|---|---|---:|---:|---:|
+| Chuẩn hai chiều | Có | 23.351508265637 | 11.351508265637 | $3.95\times10^{-8}$ cho $\mu$, $1.18\times10^{-8}$ cho $\Sigma$ |
+| Categorical | Có | 10.986122886681 | 10.296530140646 | $5.77\times10^{-9}$ cho $p$ |
+
+Hai trị riêng của $\Sigma$ xấp xỉ $0.38196601$ và $2.61803398$. Ba xác suất số đều dương và có tổng `1.0`. Lệnh `python -m pytest chapters/ch6_estimation/tests/test_ch6_exercises.py tests/test_ch6.py` chạy bằng Python 3.13 cho **17 kiểm thử đạt**, gồm 6 trường hợp mới đối chiếu đáp án, tính khả thi và NLL ở điểm khởi tạo và nghiệm đích.
+
+Kết quả hội tụ được đo trên hai bộ dữ liệu cố định. Với mẫu chuẩn mà các điểm cùng nằm trên một đường thẳng, hiệp phương sai mẫu suy biến và likelihood có thể tăng vô hạn khi một phương sai tiến về $0$. Với categorical có hạng mục mang số đếm bằng $0$, nghiệm đóng nằm trên biên tại $p_j=0$ và chỉ đạt được ở giới hạn của logit. Hai phép thử dùng dữ liệu có hiệp phương sai xác định dương và tất cả số đếm dương.
+
 ---
 
 ## 2. Trả lời các câu hỏi phản biện Chương 6
