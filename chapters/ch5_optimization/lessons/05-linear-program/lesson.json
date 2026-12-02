@@ -1,0 +1,18 @@
+{
+  "title": "LP hai biến và kiểm tra tính lồi",
+  "summary": "Tìm đỉnh tối ưu và đối chiếu Hessian.",
+  "runner": "linear_program",
+  "kind": "self",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "self_posed_basic"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_self_posed_basic_lp_and_convexity"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Bayes cho sản phẩm lỗi",
+  "summary": "Từ tỷ lệ lỗi suy ra xác suất xuất xứ.",
+  "runner": "bayes",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "lecture_sample_1_factories_bayes"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "bayes_posterior"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_lecture_samples_ch4"
+    }
+  ]
+}

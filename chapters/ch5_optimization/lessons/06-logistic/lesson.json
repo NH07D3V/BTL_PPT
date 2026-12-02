@@ -1,0 +1,18 @@
+{
+  "title": "Hồi quy Logistic L2",
+  "summary": "So sánh hội tụ của Gradient Descent và Newton.",
+  "runner": "logistic",
+  "kind": "self",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "self_posed_ml_logistic_gd_newton"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_self_posed_ml_logistic_matches_scipy_minimize"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Quy tắc chuỗi cho Jacobian",
+  "summary": "So Jacobian của hàm hợp theo hai cách.",
+  "runner": "chain_rule",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "lecture_sample_2_chain_rule"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "chain_rule_jacobian"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_lecture_samples_ch3"
+    }
+  ]
+}

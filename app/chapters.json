@@ -1,0 +1,8 @@
+[
+  {"id": "ch1_linear_algebra", "number": 1, "title": "Ma trận và định thức", "summary": "Nghịch đảo và hạng của ma trận."},
+  {"id": "ch2_vector_spaces", "number": 2, "title": "Không gian vector", "summary": "Trực chuẩn hóa và chéo hóa trực giao."},
+  {"id": "ch3_matrix_calculus", "number": 3, "title": "Giải tích ma trận", "summary": "Gradient, Hessian và quy tắc chuỗi."},
+  {"id": "ch4_probability", "number": 4, "title": "Xác suất", "summary": "Bayes và đối chiếu mẫu mô phỏng với phân phối lý thuyết."},
+  {"id": "ch5_optimization", "number": 5, "title": "Tối ưu hóa", "summary": "Quy hoạch tuyến tính, toàn phương và tối ưu cho mô hình học máy."},
+  {"id": "ch6_estimation", "number": 6, "title": "Ước lượng thống kê", "summary": "Hồi quy OLS và kiểm chứng MLE bằng tối ưu số."}
+]

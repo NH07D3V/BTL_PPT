@@ -1,0 +1,23 @@
+{
+  "title": "Cắt thanh vật liệu",
+  "summary": "Tối thiểu hóa phần dư khi cắt thanh 100 cm.",
+  "runner": "cutting",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "lecture_sample_2_cutting_stock"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "solve_lp"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_lecture_linear_programs_in_standard_form"
+    }
+  ]
+}

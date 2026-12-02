@@ -55,3 +55,19 @@ pytest
 - **Phần A (20%) — Thiết lập Flow Vibe Coding:** [flow/README.md](flow/README.md) · [flow/flow.mmd](flow/flow.mmd) · [flow/flow.png](flow/flow.png) · [flow/RULES.md](flow/RULES.md) · [flow/prompt_templates.md](flow/prompt_templates.md) · [flow/checklist.md](flow/checklist.md) · [flow/risks.md](flow/risks.md) · [flow/pilot_ch0.md](flow/pilot_ch0.md)
 - **Phần B (60%) — 6 Chương Toán cho ML:** [chapters/](chapters) + lõi [src/mlmath/](src/mlmath) (`ch1`–`ch6`, gồm [chapters/ch4_probability/selfstudy.md](chapters/ch4_probability/selfstudy.md) và đầy đủ 6 bộ đồ thị PNG trong `docs/`)
 - **Phần C (20%) — Tích hợp & Phản tư:** [integration/](integration) (`97.08%` trên Breast Cancer) · [reflection.pdf](reflection.pdf) (4 trang) · [docs/report_summary.pdf](docs/report_summary.pdf) (7 trang) · [PROMPT_LOG.md](PROMPT_LOG.md) · [docs/team_contributions.md](docs/team_contributions.md)
+
+## 6. Thư viện bài toán
+
+Sau khi cài môi trường ở mục 3, chạy từ thư mục gốc:
+
+    python -m app.server
+
+Mở [Thư viện bài toán](http://127.0.0.1:8765). Bản thử có bài từ cả sáu chương. Mỗi bài có đề, lời giải từng bước và đoạn mã trích từ repo. Nút **Chạy dữ liệu mẫu** gọi thuật toán Python sẵn có. Bấm Ctrl+C trong terminal để dừng máy chủ.
+
+### Sửa hoặc thêm bài
+
+Mỗi bài nằm trong một thư mục con của `chapters/<chương>/lessons/`. Sửa `problem.md` để đổi đề và `solution.md` để đổi phần giải thích. Hai file hỗ trợ đoạn văn, tiêu đề và danh sách Markdown. Tải lại trang để đọc bản mới.
+
+Trong `lesson.json`, `title` và `summary` điều khiển danh sách bài. `kind` nhận `lecture` (đề mẫu), `self` (bài tự đặt) hoặc `experiment` (thực nghiệm). `runner` là tên đã đăng ký trong `app/runners.py`. Mỗi nguồn trong `sources` có nhãn, đường dẫn Python tương đối với repo và tên hàm hoặc lớp. App tìm mã theo tên ký hiệu, nên có thể thêm dòng trước hàm mà tham chiếu vẫn đúng.
+
+Dữ liệu mẫu chạy theo đầu vào cố định của các hàm đã đăng ký. Khi đổi số liệu của đề, cập nhật runner tương ứng nếu cần để kết quả vẫn khớp đề. Các runner có thể tái sử dụng kiểu kết quả số, bảng, ảnh hoặc sơ đồ hình học hiện có.

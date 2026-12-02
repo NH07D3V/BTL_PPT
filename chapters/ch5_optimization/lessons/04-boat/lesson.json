@@ -1,0 +1,23 @@
+{
+  "title": "Thuyền đến đảo",
+  "summary": "Tìm điểm trên đảo gần vị trí thuyền nhất.",
+  "runner": "boat",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "lecture_sample_4_boat_to_island_qp"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "nearest_point_polytope"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_lecture_boat_projection_matches_hand_solution"
+    }
+  ]
+}
