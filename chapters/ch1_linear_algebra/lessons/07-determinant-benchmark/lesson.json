@@ -1,0 +1,32 @@
+{
+  "title": "Thời gian tính định thức",
+  "summary": "Đo thời gian khai triển Laplace và khử trên cùng ma trận.",
+  "runner": "determinant_benchmark",
+  "kind": "experiment",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "benchmark_determinant_runtime"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Khai triển Laplace",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "det_laplace"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Khử về tam giác",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "det_triangular"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_benchmark_determinant_runtime_runs"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Hạng của ma trận 3 × 5",
+  "summary": "Nhận dạng các hàng phụ thuộc tuyến tính.",
+  "runner": "rank",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "lecture_sample_2_rank_3x5",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "matrix_rank",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_lecture_sample_2_rank",
+      "id": "test"
+    }
+  ]
+}

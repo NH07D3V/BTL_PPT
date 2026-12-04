@@ -1,0 +1,26 @@
+{
+  "title": "Nhà xuất bản",
+  "summary": "Giao đủ sách với chi phí nhỏ nhất.",
+  "runner": "publisher",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "lecture_sample_1_publisher_lp",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "solve_lp",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_lecture_linear_programs_in_standard_form",
+      "id": "test"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Gradient của hàm có vết và định thức",
+  "summary": "So công thức đạo hàm ma trận 3 × 3 với sai phân số.",
+  "runner": "matrix_gradient",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "self_posed_basic"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Gradient số hạng vết",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_trace_XTAX"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Gradient định thức",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_det"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_self_posed_basic_matrix_3x3"
+    }
+  ]
+}

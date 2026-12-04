@@ -1,0 +1,26 @@
+{
+  "title": "Naive Bayes cho dữ liệu phân loại",
+  "summary": "Huấn luyện trên bốn đặc trưng rời rạc, rồi đối chiếu dự đoán.",
+  "runner": "categorical_naive_bayes",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "self_posed_ml_naive_bayes"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Lớp CategoricalNaiveBayes",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "CategoricalNaiveBayes"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_self_posed_ml_naive_bayes_matches_sklearn"
+    }
+  ]
+}

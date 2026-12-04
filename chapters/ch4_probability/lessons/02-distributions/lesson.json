@@ -1,0 +1,42 @@
+{
+  "title": "Mô phỏng năm phân phối",
+  "summary": "So tần suất và histogram với mô hình lý thuyết.",
+  "runner": "distributions",
+  "kind": "experiment",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "simulate_distribution_samples",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "sample_exponential",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_distribution_samples_match_theory",
+      "id": "test"
+    },
+    {
+      "id": "chart",
+      "label": "Chuẩn hóa dữ liệu đồ thị",
+      "file": "app/runners.py",
+      "symbol": "distribution_chart"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "size",
+      "label": "Số mẫu mỗi phân phối",
+      "type": "integer",
+      "default": 20000,
+      "min": 2,
+      "max": 100000
+    }
+  ]
+}

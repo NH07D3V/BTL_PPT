@@ -1,0 +1,26 @@
+{
+  "title": "Hồi quy tuyến tính OLS",
+  "summary": "Ước lượng đường thẳng từ sáu quan sát.",
+  "runner": "ols",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "lecture_sample_2_ols_line",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "ols_simple",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
+      "symbol": "test_lecture_samples_ch6",
+      "id": "test"
+    }
+  ]
+}

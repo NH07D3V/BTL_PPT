@@ -1,0 +1,32 @@
+{
+  "title": "Phương trình ma trận và lũy thừa chéo",
+  "summary": "Giải một phương trình ma trận rồi tính lũy thừa đường chéo.",
+  "runner": "matrix_equation",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "lecture_sample_4_matrix_equation"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Nghịch đảo bằng Gauss–Jordan",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "inverse_gj"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Lũy thừa ma trận",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "mat_power"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_lecture_sample_4_equation_and_diag_power"
+    }
+  ]
+}

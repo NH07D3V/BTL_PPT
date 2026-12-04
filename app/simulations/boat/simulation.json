@@ -1,0 +1,12 @@
+{
+  "title": "Điểm gần nhất trên đảo",
+  "summary": "Kéo thuyền để quan sát hình chiếu lên đảo hình chữ nhật.",
+  "chapter": 5,
+  "order": 1,
+  "runner": "boat_simulation",
+  "interaction": "drag-boat",
+  "question": "Đưa thuyền từ ngoài khơi vào trong đảo. Điểm gần nhất và khoảng cách đổi ra sao?",
+  "observation": "Kéo dấu tròn trên hình hoặc nhập tọa độ. Dấu vuông là điểm gần nhất. Đường nét đứt nối hai điểm khi khoảng cách lớn hơn 0.",
+  "source": "algorithm",
+  "related": "ch5_optimization/04-boat"
+}

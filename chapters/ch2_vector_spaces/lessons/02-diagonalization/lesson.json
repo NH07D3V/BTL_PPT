@@ -1,0 +1,32 @@
+{
+  "title": "Chéo hóa trực giao",
+  "summary": "Tính B⁴ từ trị riêng và vector riêng.",
+  "runner": "diagonalize",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "lecture_sample_4_orthogonal_diag",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "orthogonal_diagonalize",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_lecture_samples_ch2",
+      "id": "test"
+    },
+    {
+      "id": "power",
+      "label": "Lũy thừa qua chéo hóa",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "matrix_power_via_diag"
+    }
+  ]
+}

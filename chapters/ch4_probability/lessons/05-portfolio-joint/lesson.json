@@ -1,0 +1,26 @@
+{
+  "title": "Tỷ trọng danh mục từ phân phối đồng thời",
+  "summary": "So tỷ trọng tối thiểu phương sai với tỷ trọng tối đa kỳ vọng.",
+  "runner": "portfolio",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "lecture_sample_4_portfolio_joint"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Phân tích phân phối đồng thời",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "joint_discrete_analysis"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_lecture_samples_ch4"
+    }
+  ]
+}

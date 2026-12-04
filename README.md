@@ -55,3 +55,24 @@ pytest
 - **Phần A (20%) — Thiết lập Flow Vibe Coding:** [flow/README.md](flow/README.md) · [flow/flow.mmd](flow/flow.mmd) · [flow/flow.png](flow/flow.png) · [flow/RULES.md](flow/RULES.md) · [flow/prompt_templates.md](flow/prompt_templates.md) · [flow/checklist.md](flow/checklist.md) · [flow/risks.md](flow/risks.md) · [flow/pilot_ch0.md](flow/pilot_ch0.md)
 - **Phần B (60%) — 6 Chương Toán cho ML:** [chapters/](chapters) + lõi [src/mlmath/](src/mlmath) (`ch1`–`ch6`, gồm [chapters/ch4_probability/selfstudy.md](chapters/ch4_probability/selfstudy.md) và đầy đủ 6 bộ đồ thị PNG trong `docs/`)
 - **Phần C (20%) — Tích hợp & Phản tư:** [integration/](integration) (`97.08%` trên Breast Cancer) · [reflection.pdf](reflection.pdf) (4 trang) · [docs/report_summary.pdf](docs/report_summary.pdf) (7 trang) · [PROMPT_LOG.md](PROMPT_LOG.md) · [docs/team_contributions.md](docs/team_contributions.md)
+
+## 6. Thư viện bài toán
+
+Sau khi cài các phụ thuộc và kích hoạt môi trường ảo như ở mục 3, chạy từ thư mục gốc trong PowerShell.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m app.server
+```
+
+Nếu đã cài package bằng `python -m pip install -e .`, chỉ cần lệnh chạy máy chủ. Có thể chọn cổng khác bằng `--port 8766`. Bấm Ctrl+C để dừng máy chủ.
+
+Mở [Thư viện bài toán](http://127.0.0.1:8765). Thư viện có 40 mục trên sáu chương, gồm đề mẫu, bài tự đặt và thực nghiệm. Mỗi mục có đề, lời giải và mã nguồn. Ba bài Thuyền đến đảo, Vận tải và Mô phỏng năm phân phối cho đổi đầu vào hoặc nạp lại mẫu. Ô **Mô phỏng** có bốn màn riêng cho thuyền, sai phân, độ phủ Wald và cỡ mẫu. Chế độ trình chiếu giữ tham số và kết quả đang xem.
+
+### Sửa hoặc thêm bài
+
+Mỗi bài nằm trong một thư mục con của `chapters/<chương>/lessons/`. Sửa `problem.md` để đổi đề và `solution.md` để đổi phần giải thích. Hai file hỗ trợ đoạn văn, tiêu đề, danh sách, công thức nội dòng `$…$` và khối công thức giữa hai dòng `$$`. Tải lại trang để đọc bản mới.
+
+Trong `lesson.json`, `title` và `summary` điều khiển danh sách bài. `kind` nhận `lecture` (đề mẫu), `self` (bài tự đặt) hoặc `experiment` (thực nghiệm). `runner` là tên đã đăng ký trong `app/runners.py`. Mỗi nguồn trong `sources` có ID, nhãn, đường dẫn Python tương đối với repo và tên hàm hoặc lớp. Trong lời giải, dùng `[Xem mã](source:ID)` để mở đoạn tương ứng. App tìm mã theo tên ký hiệu, nên có thể thêm dòng trước hàm mà tham chiếu vẫn đúng.
+
+Các bài đổi đầu vào khai báo `inputs` trong manifest gồm giá trị mẫu và miền hợp lệ. Các bài còn lại dùng dữ liệu của hàm đã đăng ký. Khi đổi số liệu, kiểm tra đề, lời giải và runner cùng khớp. Runner có thể trả số liệu, bảng, đồ thị phân phối hoặc sơ đồ hình học.

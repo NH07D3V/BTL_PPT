@@ -1,0 +1,26 @@
+{
+  "title": "Hệ tuyến tính có một, không có hoặc vô số nghiệm",
+  "summary": "Phân loại ba hệ 4 × 4 bằng hạng và Gauss–Jordan.",
+  "runner": "linear_systems",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "self_posed_basic"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Khử Gauss–Jordan",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "solve_linear_gj"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_self_posed_basic_4x4_systems"
+    }
+  ]
+}

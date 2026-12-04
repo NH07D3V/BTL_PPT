@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Đọc đề, xem lời giải và chạy các bài toán từ thư viện mlmath.">
+  <title>Thư viện bài toán · Toán cho Máy học</title>
+  <link rel="stylesheet" href="/library.css">
+  <script src="/library.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#chapter/ch5_optimization"><span aria-hidden="true">∑</span>Toán cho Máy học</a>
+    <nav class="primary-nav" aria-label="Nội dung chính">
+      <a id="library-nav" href="#chapter/ch5_optimization" aria-current="page">Thư viện bài toán</a>
+      <a id="simulation-nav" href="#simulations">Mô phỏng</a>
+    </nav>
+    <button type="button" id="presentation" class="button quiet" aria-pressed="false" hidden>Trình chiếu</button>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Giáo trình">
+      <h2>Giáo trình</h2>
+      <ol id="chapters"></ol>
+    </nav>
+    <main id="main" class="main">
+      <section id="catalog">
+        <header class="page-heading">
+          <p class="breadcrumb" id="chapter-context">Thư viện bài toán</p>
+          <h1 id="chapter-title" tabindex="-1">Thư viện bài toán</h1>
+          <p id="chapter-summary" class="subtitle" role="status">Đang đọc giáo trình…</p>
+        </header>
+        <div class="groups" id="lesson-list"></div>
+      </section>
+
+      <section id="simulation-catalog" hidden>
+        <header class="page-heading">
+          <h1 id="simulation-heading" tabindex="-1">Mô phỏng</h1>
+          <p id="simulation-status" class="subtitle" role="status"></p>
+        </header>
+        <div id="simulation-list" class="simulation-list"></div>
+      </section>
+
+      <article id="simulation-detail" class="simulation-detail" hidden>
+        <a class="back" href="#simulations">Danh sách mô phỏng</a>
+        <header class="page-heading">
+          <p class="breadcrumb" id="simulation-context"></p>
+          <h1 id="simulation-title" tabindex="-1"></h1>
+          <p id="simulation-question" class="simulation-question"></p>
+        </header>
+        <p id="simulation-observation" class="subtitle simulation-observation"></p>
+        <div id="simulation-workspace"></div>
+        <a id="simulation-related" class="back" hidden></a>
+        <details id="simulation-source">
+          <summary id="simulation-source-summary">Mã nguồn</summary>
+        </details>
+        <details id="simulation-explanation" hidden>
+          <summary>Đề và cách đối chiếu</summary>
+          <div id="simulation-explanation-content" class="prose"></div>
+        </details>
+      </article>
+
+      <article id="lesson" hidden>
+        <a class="back" id="back-link" href="#chapter/ch5_optimization">Danh sách bài của chương</a>
+        <header class="page-heading lesson-heading">
+          <p class="breadcrumb" id="lesson-context"></p>
+          <h1 id="lesson-title"></h1>
+        </header>
+        <div class="tabs" role="tablist" aria-label="Nội dung bài toán">
+          <button id="problem-tab" type="button" role="tab" aria-controls="problem" aria-selected="true">Đề bài</button>
+          <button id="solution-tab" type="button" role="tab" aria-controls="solution" aria-selected="false" tabindex="-1">Lời giải</button>
+          <button id="source-tab" type="button" role="tab" aria-controls="source" aria-selected="false" tabindex="-1">Mã nguồn</button>
+        </div>
+        <section id="problem" role="tabpanel" aria-labelledby="problem-tab">
+          <div class="prose" id="problem-content"></div>
+          <dl id="sample-inputs" class="result-metrics" hidden></dl>
+          <button type="button" id="see-solution" class="button primary">Xem lời giải</button>
+        </section>
+        <section id="solution" role="tabpanel" aria-labelledby="solution-tab" hidden>
+          <div class="solution-layout">
+            <div class="prose" id="solution-content"></div>
+            <aside id="result-pane" class="result-pane" aria-labelledby="run-heading">
+              <h2 id="run-heading">Chạy thuật toán</h2>
+              <form id="run-form">
+                <div id="run-inputs" class="run-inputs" hidden></div>
+                <div class="result-toolbar">
+                  <button id="run" class="button primary" type="submit">Chạy dữ liệu mẫu</button>
+                  <button id="reset-inputs" class="button" type="button" hidden>Nạp lại mẫu</button>
+                </div>
+              </form>
+              <p id="run-status" class="run-status" role="status"></p>
+              <div id="drag-plot" hidden></div>
+              <div id="run-results"></div>
+            </aside>
+          </div>
+        </section>
+        <section id="source" role="tabpanel" aria-labelledby="source-tab" hidden>
+          <div class="source-toolbar">
+            <label for="source-selector">Đoạn mã</label>
+            <select id="source-selector"></select>
+            <a id="source-link" href="https://github.com/NH07D3V/BTL_PPT" target="_blank" rel="noopener noreferrer">Mở file trên GitHub</a>
+          </div>
+          <p id="source-path" class="source-path"></p>
+          <pre tabindex="0" aria-label="Nội dung đoạn mã"><code id="source-code"></code></pre>
+        </section>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "title": "PCA với một thành phần chính",
+  "summary": "Chiếu bốn điểm phẳng và đo tỷ lệ phương sai giữ lại.",
+  "runner": "pca_example",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "self_posed_ml_pca"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Chéo hóa trực giao hiệp phương sai",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "orthogonal_diagonalize"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_self_posed_ml_pca_matches_sklearn"
+    }
+  ]
+}

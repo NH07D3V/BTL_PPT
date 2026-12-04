@@ -1,0 +1,48 @@
+{
+  "title": "Bài toán vận tải",
+  "summary": "Xử lý cân bằng, dư cung và thiếu cung.",
+  "runner": "transport",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch5_optimization/src/exercises.py",
+      "symbol": "lecture_sample_3_open_transportation",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "solve_transportation",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
+      "symbol": "test_lecture_transportation_matches_hand_solution",
+      "id": "test"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "case",
+      "label": "Trường hợp",
+      "type": "select",
+      "default": "surplus",
+      "options": [
+        {
+          "value": "balanced",
+          "label": "Cân bằng"
+        },
+        {
+          "value": "surplus",
+          "label": "Dư cung"
+        },
+        {
+          "value": "shortage",
+          "label": "Thiếu cung"
+        }
+      ]
+    }
+  ]
+}

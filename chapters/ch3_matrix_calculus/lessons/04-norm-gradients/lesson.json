@@ -1,0 +1,32 @@
+{
+  "title": "Gradient của bình phương chuẩn",
+  "summary": "Tính gradient phần dư và chuẩn Frobenius bình phương.",
+  "runner": "norm_gradients",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "lecture_sample_4_norms_gradients"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Gradient phần dư",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_least_squares"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Gradient Frobenius",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_frobenius_sq"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_lecture_samples_ch3"
+    }
+  ]
+}

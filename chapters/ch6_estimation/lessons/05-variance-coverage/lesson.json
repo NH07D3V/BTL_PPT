@@ -1,0 +1,38 @@
+{
+  "title": "Độ chệch phương sai và độ phủ khoảng tin cậy",
+  "summary": "Đối chiếu kỳ vọng phương sai và mô phỏng cả khoảng chuẩn lẫn Wald.",
+  "runner": "variance_and_coverage",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "self_posed_basic_ci_coverage"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Phương sai mẫu",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "sample_variance"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Khoảng t cho trung bình",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "ci_mean_unknown_var"
+    },
+    {
+      "id": "algorithm-3",
+      "label": "Khoảng Wald cho tỷ lệ",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "ci_proportion"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
+      "symbol": "test_self_posed_basic_bias_and_10k_coverage"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Cỡ mẫu ảnh hưởng thế nào?",
+  "summary": "Đổi số mẫu và so hình thực nghiệm với năm phân phối lý thuyết.",
+  "chapter": 4,
+  "order": 4,
+  "question": "Khi tăng số mẫu, tần suất và mật độ quan sát có gần mô hình lý thuyết hơn không?",
+  "observation": "Cùng seed 42 ở mỗi lần chạy. Bảng và cả năm đồ thị dùng đúng một lượt sinh mẫu cho cỡ đang chọn.",
+  "source": "chart",
+  "related": "ch4_probability/02-distributions"
+}

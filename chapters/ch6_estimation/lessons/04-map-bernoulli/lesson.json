@@ -1,0 +1,32 @@
+{
+  "title": "MAP Beta–Bernoulli và MLE",
+  "summary": "So ảnh hưởng của ba tiên nghiệm khi số quan sát tăng.",
+  "runner": "map_bernoulli",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "lecture_sample_4_map_beta_bernoulli"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Ước lượng MAP Beta–Bernoulli",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "map_beta_bernoulli"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Ước lượng MLE nhị thức",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "mle_binomial"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
+      "symbol": "test_lecture_samples_ch6"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Đối chiếu Bayes bằng Monte Carlo",
+  "summary": "So hậu nghiệm chính xác với sai số ước lượng khi tăng số lượt.",
+  "runner": "monte_carlo_bayes",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "self_posed_basic_monte_carlo"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Hậu nghiệm Bayes",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "bayes_posterior"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_self_posed_basic_bayes_monte_carlo"
+    }
+  ]
+}

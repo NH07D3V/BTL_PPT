@@ -1,0 +1,26 @@
+{
+  "title": "Ảnh và hạt nhân của ánh xạ tuyến tính",
+  "summary": "Lập ma trận chuẩn rồi tìm ảnh và hạt nhân.",
+  "runner": "linear_map",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "lecture_sample_3_linear_map"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Phân tích ảnh và hạt nhân",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "linear_map_analysis"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_lecture_samples_ch2"
+    }
+  ]
+}

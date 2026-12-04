@@ -1,0 +1,47 @@
+{
+  "title": "95% có nghĩa là gì?",
+  "summary": "So khoảng hai phía và một phía trên cùng mẫu nhị thức.",
+  "chapter": 6,
+  "order": 3,
+  "aliases": ["ch6_estimation/03-wald-coverage"],
+  "runner": "wald_coverage",
+  "inputs": [
+    {
+      "id": "trials",
+      "type": "count-batch",
+      "label": "Số lượt mô phỏng",
+      "default": 25,
+      "min": 25,
+      "max": 10000,
+      "batch": 1000
+    },
+    {
+      "id": "alternative",
+      "label": "Kiểu khoảng Wald",
+      "type": "select",
+      "default": "two-sided",
+      "options": [
+        {"value": "two-sided", "label": "Hai phía [L; U]"},
+        {"value": "less", "label": "Cận trên [0; U]"},
+        {"value": "greater", "label": "Cận dưới [L; 1]"}
+      ]
+    }
+  ],
+  "question": "Khi sinh thêm khoảng Wald ở mức danh nghĩa 95%, có bao nhiêu khoảng chứa tỷ lệ thật p?",
+  "observation": "Mỗi lượt lấy một mẫu nhị thức với n = 100 và p = 0,6. Đổi kiểu khoảng để so trên cùng dãy số đếm, seed 2027.",
+  "source": "experiment",
+  "sources": [
+    {
+      "id": "experiment",
+      "label": "Sinh mẫu và đếm số lượt phủ",
+      "file": "app/runners.py",
+      "symbol": "wald_coverage"
+    },
+    {
+      "id": "wald",
+      "label": "Tính khoảng Wald cho tỷ lệ",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "ci_proportion"
+    }
+  ]
+}

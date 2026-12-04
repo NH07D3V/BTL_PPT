@@ -1,0 +1,26 @@
+{
+  "title": "Quy tắc tích của hai hàm vector",
+  "summary": "Đối chiếu gradient của fᵀg với sai phân số.",
+  "runner": "product_rule",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "lecture_sample_3_product_rule"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Gradient theo quy tắc tích",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "product_rule_grad"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_lecture_samples_ch3"
+    }
+  ]
+}

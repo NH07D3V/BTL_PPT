@@ -1,0 +1,32 @@
+{
+  "title": "Gradient và Hessian",
+  "summary": "Đối chiếu đạo hàm tính tay với sai phân.",
+  "runner": "quadratic",
+  "kind": "lecture",
+  "sources": [
+    {
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "lecture_sample_1_quadratic",
+      "id": "exercise"
+    },
+    {
+      "label": "Thuật toán",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "numerical_gradient",
+      "id": "algorithm"
+    },
+    {
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_lecture_samples_ch3",
+      "id": "test"
+    },
+    {
+      "id": "hessian",
+      "label": "Sai phân Hessian",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "numerical_hessian"
+    }
+  ]
+}

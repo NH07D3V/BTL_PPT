@@ -1,0 +1,26 @@
+{
+  "title": "Chuyển tọa độ giữa hai cơ sở",
+  "summary": "Tìm B⁻¹S và kiểm tra biểu diễn của cùng một vector.",
+  "runner": "change_basis",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "lecture_sample_2_change_of_basis"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Tính ma trận chuyển cơ sở",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "change_of_basis_matrix"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_lecture_samples_ch2"
+    }
+  ]
+}
