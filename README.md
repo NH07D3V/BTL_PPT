@@ -1,10 +1,10 @@
 # BTL: Lập trình Phương pháp toán cho Máy học bằng Python với Vibe Coding
 
-> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)** và **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)**. Sau đợt bổ sung LP và QP của Chương 5, toàn bộ **110 test pass** với `pytest`.
+> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)** và **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)**. Bản hiện tại đạt **131 test** với `pytest`.
 
 ## 1. Thông tin thực hiện & Công cụ AI
-- **Sinh viên thực hiện:** `Nguyễn Lê Gia Huy` — MSSV: `038207000704` (**Tỷ lệ đóng góp: `100%`**, hiện thực hiện cá nhân 1 thành viên — xem chi tiết tại [docs/team_contributions.md](docs/team_contributions.md))
-- **Công cụ AI & phiên bản sử dụng:** `Antigravity (Gemini 4)` ở giai đoạn đầu và ChatGPT (Codex) ở [đợt bổ sung Chương 5](prompts/supplemental_log.md).
+- **Nhóm thực hiện:** Nhóm 14, hai thành viên. Xem [hồ sơ nhóm và phần việc](docs/team_contributions.md).
+- **Công cụ AI & phiên bản sử dụng:** `Antigravity (Gemini 4)` ở giai đoạn đầu và ChatGPT (Codex) trong [các lượt bổ sung](prompts/supplemental_log.md).
 - **Kho mã GitHub:** `https://github.com/NH07D3V/BTL_PPT` (nhánh `main`)
 
 ## 2. Cấu trúc kho mã

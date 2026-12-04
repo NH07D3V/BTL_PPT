@@ -16,6 +16,22 @@
 - `ci_mean_unknown_var` (Student-t, 1 phía `greater`): **`95.09%`** (`0.9509`)
 Tất cả đều hội tụ sát mức tin cậy lý thuyết `0.95`.
 
+#### Độ phủ khoảng Wald 95% cho tỷ lệ qua 10.000 lần lặp
+
+Thí nghiệm dùng chung 10.000 số đếm từ $K\sim\mathrm{Bin}(100,0.6)$, với seed `2027`, cho cả ba kiểu khoảng. Với mỗi số đếm $k$, `ci_proportion` cho khoảng $[L(k),U(k)]$. Tỷ lệ phủ mô phỏng là tổng tần số của các số đếm thỏa $L(k)\le p\le U(k)$, chia cho 10.000. Độ phủ chính xác lấy tổng xác suất nhị thức trên cùng miền số đếm:
+
+$$\Pr\{L(K)\le p\le U(K)\}=\sum_{k:\,L(k)\le p\le U(k)}\binom{100}{k}(0.6)^k(0.4)^{100-k}.$$
+
+| Kiểu khoảng Wald | Miền số đếm phủ $p$ | Số lần phủ | Tỷ lệ mô phỏng | Độ phủ chính xác |
+|---|---:|---:|---:|---:|
+| Hai phía (`two-sided`) | 51–69 | 9.482 | 94,82% | 94,8117979% |
+| Cận trên (`less`) | 52–100 | 9.558 | 95,58% | 95,7698580% |
+| Cận dưới (`greater`) | 0–67 | 9.379 | 93,79% | 93,8496090% |
+
+Wald dùng phân vị chuẩn và thay $p$ bằng $\hat p=K/n$ trong sai số chuẩn. Với $n$ hữu hạn, sai số chuẩn thay đổi theo số đếm và $K$ chỉ nhận giá trị nguyên. Khi một số đếm nằm qua ngưỡng phủ, độ phủ thay đổi theo cả khối xác suất tại số đếm đó. Hai phía của phân phối nhị thức tại $p=0.6$ có xác suất đuôi khác nhau, nên hai khoảng một phía có thể lệch theo hai hướng quanh mức danh nghĩa 95%. Chênh lệch giữa cột mô phỏng và độ phủ chính xác đến từ biến động của 10.000 lần lặp.
+
+Kiểm thử tính miền phủ bằng `scipy.stats.norm.ppf`, cộng xác suất bằng `scipy.stats.binom.pmf` và đếm số lần phủ trên mẫu tái lập. Hai trường hợp $K=0$ và $K=100$ kiểm tra các khoảng khi sai số chuẩn bằng 0. Chạy `python -m pytest chapters/ch6_estimation/tests/test_ch6_exercises.py tests/test_ch6.py` với Python 3.12.10 cho **22 kiểm thử đạt**.
+
 ### C. Hội tụ MAP về MLE khi $n$ tăng (`lecture_sample_4_map_beta_bernoulli`, $p=0.75$)
 Đồ thị lưu tại `docs/ch6_map_mle_ci.png` (bên trái):
 

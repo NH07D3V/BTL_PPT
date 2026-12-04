@@ -4,14 +4,19 @@
 > Tỷ lệ đóng góp (%) quyết định điểm cá nhân theo công thức: `Điểm cá nhân = Điểm nhóm × Tỷ lệ %`.
 
 ## 1. Thông tin chung
-- **Hình thức thực hiện hiện tại:** 1 thành viên thực hiện toàn bộ dự án (`100%`) *(điền số nhóm khớp Google Sheet trước khi nộp)*
+- **Nhóm 14:** 2 thành viên.
+- **Quy mô nhóm:** Đề bài quy định 3–5 sinh viên. Nhóm cần xác nhận với giảng viên về trường hợp 2 thành viên.
 - **Công cụ AI & Phiên bản đã dùng:**
   - `Antigravity (Gemini 4)`
+  - ChatGPT (Codex) trong các lượt bổ sung và kiểm chứng. [Nhật ký bổ sung](../prompts/supplemental_log.md)
 
-## 2. Phân công nhiệm vụ & Tỷ lệ đóng góp
+## 2. Tỷ lệ đóng góp
 
-| STT | Họ và tên | MSSV | Phụ trách chính (Phần A / Chương B / Phần C) | Số commit | Tỷ lệ đóng góp (%) | Trạng thái |
-|---:|---|---|---|---:|---:|---|
-| 1 | `Nguyễn Lê Gia Huy` | `038207000704` | Toàn bộ Phần A (Flow, RULES, Pilot A7), Phần B (Chương 1–6, Ch4 tự học), Phần C1 (Integration) & Phần C2 (`reflection.pdf`, `report_summary.pdf`) | 25 | **100%** | Hoàn thành (`101/101` tests PASS) |
+Cả hai thành viên phối hợp thực hiện, rà soát và hoàn thiện bài tập lớn.
 
-> *Ghi chú: Nếu sau này có thêm thành viên tham gia nhóm, cập nhật thêm hàng mới kèm tỷ lệ % đóng góp tương ứng và commit lại vào kho mã.*
+| STT | Họ và tên | MSSV | Tỷ lệ đóng góp (%) |
+|---:|---|---|---:|
+| 1 | `Nguyễn Lê Gia Huy` | `038207000704` | 50% |
+| 2 | `Nguyễn Văn Nghĩa Huy` | `2251150013` | 50% |
+
+Phần triển khai và kiểm chứng có hỗ trợ của Codex được ghi theo từng lượt trong nhật ký.

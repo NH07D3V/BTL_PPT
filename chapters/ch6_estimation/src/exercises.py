@@ -14,6 +14,7 @@ from mlmath.ch6 import (
     GaussianGenerativeClassifier,
     ci_mean_known_var,
     ci_mean_unknown_var,
+    ci_proportion,
     ci_variance,
     grouped_sample_stats,
     map_beta_bernoulli,
@@ -209,7 +210,18 @@ def lecture_sample_4_map_beta_bernoulli() -> dict[str, Any]:
 
 
 def self_posed_basic_ci_coverage() -> dict[str, Any]:
-    """Bài tự đặt 6.1 (Cơ bản): Độ chệch S^2 vs S'^2 và mô phỏng độ phủ KTC 10,000 lần lặp."""
+    """Mô phỏng độ chệch phương sai mẫu và độ phủ khoảng tin cậy 95%.
+
+    Phần Wald dùng 10.000 số đếm K nhị thức, với p_hat = K / n và sai số
+    chuẩn sqrt(p_hat * (1 - p_hat) / n). Độ phủ là tỷ lệ L <= p <= U.
+
+    Returns:
+        Ba mục độ chệch, độ phủ mẫu chuẩn và độ phủ tỷ lệ. Mỗi kiểu
+        khoảng Wald có số lần phủ và tỷ lệ phủ, đều là giá trị vô hướng.
+
+    Complexity:
+        Phần Wald dùng O(R + n) thời gian và bộ nhớ cho R mẫu cỡ n.
+    """
     # Phần A: Chứng minh E[S^2] = (n - 1)/n * sigma^2 và E[S'^2] = sigma^2
     rng_bias = np.random.default_rng(42)
     n_bias = 10
@@ -222,7 +234,7 @@ def self_posed_basic_ci_coverage() -> dict[str, Any]:
         s2_biased[i] = sample_variance(x, unbiased=False)
         s2_unbiased[i] = sample_variance(x, unbiased=True)
 
-    # Phần B: Độ phủ 10,000 mẫu của 3 KTC mức tin cậy 95%
+    # Phần B: Độ phủ 10.000 mẫu chuẩn của 4 KTC mức tin cậy 95%.
     rng_cov = np.random.default_rng(2026)
     true_mu = 3.0
     true_sigma = 2.0
@@ -248,6 +260,21 @@ def self_posed_basic_ci_coverage() -> dict[str, Any]:
         if lo_tg <= true_mu <= hi_tg:
             hits_t_greater += 1
 
+    # Phần C: Ba khoảng Wald dùng chung 10.000 số lần thành công.
+    rng_proportion = np.random.default_rng(2027)
+    n_proportion = 100
+    true_p = 0.6
+    successes = rng_proportion.binomial(n_proportion, true_p, size=n_cov_trials)
+    frequencies = np.bincount(successes, minlength=n_proportion + 1)
+    proportion_results: dict[str, Any] = {"n": n_proportion, "true_p": true_p, "n_trials": n_cov_trials}
+    for alternative in ("two-sided", "less", "greater"):
+        hits = 0
+        for count, frequency in enumerate(frequencies):
+            lower, upper = ci_proportion(count, n_proportion, confidence=0.95, alternative=alternative)
+            if lower <= true_p <= upper:
+                hits += int(frequency)
+        proportion_results[alternative] = {"hits": hits, "coverage": hits / n_cov_trials}
+
     return {
         "bias": {
             "n": n_bias,
@@ -263,6 +290,7 @@ def self_posed_basic_ci_coverage() -> dict[str, Any]:
             "chi2_variance": hits_var / n_cov_trials,
             "t_one_sided_greater": hits_t_greater / n_cov_trials,
         },
+        "proportion_coverage_10k": proportion_results,
     }
 
 

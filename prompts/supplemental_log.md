@@ -81,3 +81,28 @@ Kiểm thử: seed cố định, các mẫu có đúng kích thước và miền
 - Agent bổ sung hàm sinh dữ liệu ví dụ, hình năm biểu đồ, đặc tả, bảng thống kê và các test. Đều và mũ tiếp tục dùng biến đổi ngược. Nhị thức, Poisson và chuẩn dùng bộ sinh NumPy. Hình gọi PMF/PDF tự cài cho cả năm phân phối.
 - Kiểm tra độc lập xác nhận trung bình và phương sai mẫu đều trong ngưỡng. Sai lệch phương sai tương đối lớn nhất khoảng 3.2% ở phân phối mũ. Các PMF/PDF khớp kết quả `scipy.stats` trên các điểm đối chiếu. [Bảng kết quả](../chapters/ch4_probability/analysis.md) · [Hình đã xuất](../docs/ch4_distribution_comparison.png).
 - 18/18 test Chương 4 pass, gồm 9 ca mới. Toàn repo đạt 126/126 test ngoài sandbox Windows.
+
+## Ch6-04 — Mô phỏng độ phủ của khoảng tin cậy tỷ lệ
+
+**Tóm tắt kỹ thuật**
+
+- ChatGPT (Codex) bổ sung 10.000 mẫu nhị thức với $n=100$, $p=0.6$ và seed 2027. Dùng cùng số đếm cho khoảng hai phía, một phía cận trên và một phía cận dưới từ `ci_proportion`.
+- Đối chiếu với độ phủ chính xác tính bằng cách lập khoảng Wald độc lập từ phân vị chuẩn và cộng xác suất nhị thức trên các số đếm cho khoảng chứa $p$. Ba tỷ lệ mô phỏng là 94,82%, 95,58% và 93,79%, gần các giá trị chính xác 94,81%, 95,77% và 93,85%.
+- 17/17 test Chương 6 pass. Toàn repo đạt 126/126 test ngoài sandbox Windows. [Đặc tả và bảng kết quả](../chapters/ch6_estimation/analysis.md).
+
+**Lượt triển khai lại qua agent riêng**
+
+Prompt kỹ thuật đã gửi nguyên văn:
+
+```text
+Vai trò: trợ giảng lập trình Toán cho Máy học. Chỉ chỉnh sửa bản sao tại C:\BTL_Math_ML\ch6-04-reimplementation\baseline. Đọc flow/RULES.md và chapters/ch6_estimation/spec.md. Cập nhật đặc tả trước khi sửa mã.
+
+Bài toán: mở rộng bài mô phỏng Chương 6 để kiểm tra độ phủ khoảng Wald 95% cho tỷ lệ bằng cùng 10.000 mẫu nhị thức n=100, p=0.6, seed 2027. Kiểm tra hai phía và hai hướng một phía bằng ci_proportion sẵn có. Giữ các kết quả mô phỏng cũ và không sửa mã lõi. Có thể nhóm các mẫu theo số lần thành công để chỉ tính mỗi khoảng một lần.
+
+Oracle chốt trước: cộng xác suất Bin(100,0.6) trên các số đếm cho khoảng chứa p. Miền số đếm tương ứng với hai phía, cận trên và cận dưới lần lượt là 51..69, 52..100 và 0..67. Độ phủ chính xác lần lượt xấp xỉ 0.948117979, 0.957698580, 0.938496090. Với seed trên, số lần chứa p là 9482, 9558, 9379. Thêm kiểm chứng độc lập bằng scipy.stats trong file test, ghi kết quả và giải thích vì sao mức phủ Wald có thể lệch 95% trong analysis.md.
+
+Chỉ sửa chapters/ch6_estimation/spec.md, chapters/ch6_estimation/src/exercises.py, chapters/ch6_estimation/tests/test_ch6_exercises.py và chapters/ch6_estimation/analysis.md. Chạy test Chương 6 nếu có môi trường phù hợp. Báo thay đổi và kết quả thực tế bằng tiếng Việt.
+```
+
+- Agent triển khai trên bản sao của commit `b141375` và sửa đúng bốn tệp đã giao. Trợ lý điều phối kiểm chứng độc lập bằng tổng các xác suất nhị thức và đối chiếu số lần phủ ở cả ba hướng. Kết quả khớp 9482, 9558 và 9379 trên 10.000 lần.
+- Bản do agent triển khai được đưa vào checkout BTL sau khi đối chiếu. 22/22 test Chương 6 đạt, gồm 5 ca bổ sung. Toàn repo đạt 131/131 test ngoài sandbox Windows.

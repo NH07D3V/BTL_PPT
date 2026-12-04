@@ -16,6 +16,7 @@ from chapters.ch6_estimation.src.exercises import (
     self_posed_basic_ci_coverage,
     self_posed_ml_gaussian_classifier,
 )
+from mlmath.ch6 import ci_proportion
 from notebooks.visualizations import plot_ch6_map_vs_mle_and_ci_coverage
 
 
@@ -92,19 +93,68 @@ def test_numerical_mle_converges_and_reduces_nll(
     assert result["nll_final"] == pytest.approx(optimal_nll, rel=0, abs=1e-10)
 
 
-def test_self_posed_basic_bias_and_10k_coverage():
-    res = self_posed_basic_ci_coverage()
-    bias = res["bias"]
+@pytest.fixture(scope="module")
+def basic_ci_experiment() -> dict[str, Any]:
+    return self_posed_basic_ci_coverage()
+
+
+def test_self_posed_basic_bias_and_10k_coverage(basic_ci_experiment: dict[str, Any]) -> None:
+    bias = basic_ci_experiment["bias"]
     # Độ chệch lý thuyết: E[S^2] = 0.9 * 4 = 3.6, E[S'^2] = 4.0
     assert abs(bias["mean_s2_biased"] - bias["expected_biased"]) < 0.08
     assert abs(bias["mean_s2_unbiased"] - bias["true_var"]) < 0.08
 
-    cov = res["coverage_10k"]
+    cov = basic_ci_experiment["coverage_10k"]
     assert cov["n_trials"] == 10_000
     assert 0.94 <= cov["z_known_var"] <= 0.96
     assert 0.94 <= cov["t_unknown_var"] <= 0.96
     assert 0.94 <= cov["chi2_variance"] <= 0.96
     assert 0.94 <= cov["t_one_sided_greater"] <= 0.96
+
+
+@pytest.mark.parametrize(
+    ("alternative", "first", "last", "exact_coverage", "expected_hits"),
+    [
+        ("two-sided", 51, 69, 0.948117979, 9482),
+        ("less", 52, 100, 0.957698580, 9558),
+        ("greater", 0, 67, 0.938496090, 9379),
+    ],
+)
+def test_wald_proportion_coverage_against_scipy(
+    basic_ci_experiment: dict[str, Any], alternative: str, first: int, last: int,
+    exact_coverage: float, expected_hits: int,
+) -> None:
+    from scipy import stats
+
+    n, p, n_trials = 100, 0.6, 10_000
+    counts = np.arange(n + 1)
+    estimates = counts / n
+    errors = np.sqrt(estimates * (1 - estimates) / n)
+    if alternative == "two-sided":
+        margin = stats.norm.ppf(0.975) * errors
+        contains_p = (estimates - margin <= p) & (p <= estimates + margin)
+    elif alternative == "less":
+        contains_p = p <= estimates + stats.norm.ppf(0.95) * errors
+    else:
+        contains_p = estimates - stats.norm.ppf(0.95) * errors <= p
+
+    np.testing.assert_array_equal(counts[contains_p], np.arange(first, last + 1))
+    assert stats.binom.pmf(counts[contains_p], n, p).sum() == pytest.approx(exact_coverage, rel=0, abs=5e-10)
+
+    successes = np.random.default_rng(2027).binomial(n, p, size=n_trials)
+    oracle_hits = int(np.count_nonzero(contains_p[successes]))
+    assert oracle_hits == expected_hits
+    results = basic_ci_experiment["proportion_coverage_10k"]
+    assert (results["n"], results["true_p"], results["n_trials"]) == (n, p, n_trials)
+    assert results[alternative] == {"hits": oracle_hits, "coverage": oracle_hits / n_trials}
+
+
+@pytest.mark.parametrize(("count", "covering_alternative"), [(0, "greater"), (100, "less")])
+def test_wald_proportion_coverage_at_extreme_counts(count: int, covering_alternative: str) -> None:
+    p = 0.6
+    for alternative in ("two-sided", "less", "greater"):
+        lower, upper = ci_proportion(count, 100, confidence=0.95, alternative=alternative)
+        assert (lower <= p <= upper) == (alternative == covering_alternative)
 
 
 def test_self_posed_ml_gaussian_classifier_vs_sklearn():
