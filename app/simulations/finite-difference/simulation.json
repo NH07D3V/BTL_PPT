@@ -1,0 +1,42 @@
+{
+  "title": "Bước sai phân nhỏ đến đâu?",
+  "summary": "Đổi bước δ và so sai phân tiến với sai phân trung tâm trên thang log–log.",
+  "chapter": 3,
+  "order": 2,
+  "aliases": ["ch3_matrix_calculus/03-finite-difference-error"],
+  "runner": "finite_difference_error",
+  "inputs": [
+    {
+      "id": "exponent",
+      "label": "Bước sai phân δ",
+      "type": "log-range",
+      "default": -1,
+      "min": -16,
+      "max": -1
+    }
+  ],
+  "question": "Khi giảm bước δ, ở vùng nào sai phân trung tâm giảm sai số nhanh hơn?",
+  "observation": "Mỗi nấc thay δ theo hệ số 10. Bảng tách sai số đo bằng float64 khỏi sai số cắt cụt lý thuyết.",
+  "source": "experiment",
+  "related": "ch3_matrix_calculus/01-gradient-hessian",
+  "sources": [
+    {
+      "id": "experiment",
+      "label": "Đo sai số cho từng bước δ",
+      "file": "app/runners.py",
+      "symbol": "finite_difference_error"
+    },
+    {
+      "id": "forward",
+      "label": "Sai phân tiến",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "numerical_gradient_forward"
+    },
+    {
+      "id": "centered",
+      "label": "Sai phân trung tâm",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "numerical_gradient"
+    }
+  ]
+}

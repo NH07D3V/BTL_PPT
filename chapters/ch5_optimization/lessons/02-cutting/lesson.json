@@ -7,17 +7,20 @@
     {
       "label": "Bài tập",
       "file": "chapters/ch5_optimization/src/exercises.py",
-      "symbol": "lecture_sample_2_cutting_stock"
+      "symbol": "lecture_sample_2_cutting_stock",
+      "id": "exercise"
     },
     {
       "label": "Thuật toán",
       "file": "src/mlmath/ch5.py",
-      "symbol": "solve_lp"
+      "symbol": "solve_lp",
+      "id": "algorithm"
     },
     {
       "label": "Kiểm thử",
       "file": "chapters/ch5_optimization/tests/test_ch5_exercises.py",
-      "symbol": "test_lecture_linear_programs_in_standard_form"
+      "symbol": "test_lecture_linear_programs_in_standard_form",
+      "id": "test"
     }
   ]
 }

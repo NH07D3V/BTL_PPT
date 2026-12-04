@@ -7,17 +7,32 @@
     {
       "label": "Bài tập",
       "file": "chapters/ch6_estimation/src/exercises.py",
-      "symbol": "lecture_sample_3_mle_suite"
+      "symbol": "lecture_sample_3_mle_suite",
+      "id": "exercise"
     },
     {
       "label": "Thuật toán",
       "file": "src/mlmath/ch6.py",
-      "symbol": "mle_multivariate_normal"
+      "symbol": "mle_multivariate_normal",
+      "id": "algorithm"
     },
     {
       "label": "Kiểm thử",
       "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
-      "symbol": "test_numerical_mle_converges_and_reduces_nll"
+      "symbol": "test_numerical_mle_converges_and_reduces_nll",
+      "id": "test"
+    },
+    {
+      "id": "normal-fit",
+      "label": "Tối ưu NLL chuẩn hai chiều",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "_multivariate_normal_mle_example"
+    },
+    {
+      "id": "categorical-fit",
+      "label": "Tối ưu NLL categorical",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "_categorical_mle_example"
     }
   ]
 }

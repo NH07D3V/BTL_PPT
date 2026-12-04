@@ -1,0 +1,32 @@
+{
+  "title": "Xác định dương và Cholesky",
+  "summary": "Kiểm tra tiêu chuẩn Sylvester và phân tích một ma trận đối xứng.",
+  "runner": "positive_definite",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "lecture_sample_5_positive_definite"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Kiểm tra tiêu chuẩn Sylvester",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "is_positive_definite_sylvester"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Phân tích Cholesky",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "cholesky_decomp"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_lecture_samples_ch2"
+    }
+  ]
+}

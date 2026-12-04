@@ -1,4 +1,4 @@
-Với seed 42, sinh 20.000 mẫu cho mỗi phân phối sau:
+Với seed 42, sinh cùng số mẫu cho mỗi phân phối sau. Số mẫu mặc định là 20.000.
 
 - Nhị thức với n = 12, p = 0,35.
 - Poisson với λ = 4.

@@ -1,0 +1,38 @@
+{
+  "title": "Gradient Ridge, Hessian và Logistic L2",
+  "summary": "Đạo hàm hai hàm mất mát và kiểm tra Hessian Ridge.",
+  "runner": "ridge_logistic",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch3_matrix_calculus/src/exercises.py",
+      "symbol": "self_posed_ml_ridge_and_pd_check"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Gradient Ridge",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_ridge_loss"
+    },
+    {
+      "id": "algorithm-2",
+      "label": "Hessian Ridge",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "hess_ridge_loss"
+    },
+    {
+      "id": "algorithm-3",
+      "label": "Gradient Logistic",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "grad_logistic_loss"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch3_matrix_calculus/tests/test_ch3_exercises.py",
+      "symbol": "test_self_posed_ml_ridge_and_logistic"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Số câu đúng khi đoán trắc nghiệm",
+  "summary": "Tìm mốt của phân phối nhị thức khi đoán 20 câu.",
+  "runner": "bernoulli_quiz",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "lecture_sample_2_mcq_bernoulli"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Tính PMF nhị thức",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "binomial_pmf"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_lecture_samples_ch4"
+    }
+  ]
+}

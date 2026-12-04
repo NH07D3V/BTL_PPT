@@ -2,13 +2,24 @@
 
 const byId = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
+const resultPane = byId("result-pane");
+const solutionLayout = resultPane.parentElement;
+const sourcePanel = byId("source");
 const number = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 5});
 const scientific = new Intl.NumberFormat("vi-VN", {notation: "scientific", maximumFractionDigits: 2});
 const groups = {lecture: "Đề mẫu bài giảng", self: "Bài tự đặt", experiment: "Thực nghiệm"};
 const repository = "https://github.com/NH07D3V/BTL_PPT/blob/main/";
 let chapters = [];
+let simulations = [];
+let simulationError = "";
 let lesson = null;
+let simulation = null;
 let routeVersion = 0;
+let activeRun = null;
+let boatBounds = null;
+let boatFrame = null;
+let boatDrag = null;
+let boatTimer = null;
 
 function make(tag, text, className) {
   const element = document.createElement(tag);
@@ -17,8 +28,8 @@ function make(tag, text, className) {
   return element;
 }
 
-async function request(path, method = "GET") {
-  const response = await fetch(path, {method});
+async function request(path, options) {
+  const response = await fetch(path, options);
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Không đọc được dữ liệu.");
   return data;
@@ -36,6 +47,25 @@ function lessonEndpoint(id) {
   return "/api/lessons/" + id.split("/").map(encodeURIComponent).join("/");
 }
 
+function activeExercise() {
+  return simulation || lesson;
+}
+
+function simulationRoute(id) {
+  return "#simulation/" + id;
+}
+
+function simulationEndpoint(id) {
+  return "/api/simulations/" + encodeURIComponent(id);
+}
+
+function markArea(isSimulation) {
+  document.body.classList.toggle("simulating", isSimulation);
+  byId("library-nav").toggleAttribute("aria-current", !isSimulation);
+  byId("simulation-nav").toggleAttribute("aria-current", isSimulation);
+  byId(isSimulation ? "simulation-nav" : "library-nav").setAttribute("aria-current", "page");
+}
+
 function renderChapters(active) {
   byId("chapters").replaceChildren(...chapters.map(chapter => {
     const entry = make("li");
@@ -49,8 +79,13 @@ function renderChapters(active) {
 }
 
 function renderCatalog(chapter) {
+  clearRun();
   lesson = null;
+  simulation = null;
+  markArea(false);
   setPresentation(false);
+  byId("simulation-catalog").hidden = true;
+  byId("simulation-detail").hidden = true;
   byId("catalog").hidden = false;
   byId("lesson").hidden = true;
   byId("presentation").hidden = true;
@@ -78,26 +113,90 @@ function renderCatalog(chapter) {
   renderChapters(chapter.id);
 }
 
-// Các tệp bài tập dùng đoạn văn, tiêu đề và danh sách Markdown.
-// Tạo nút DOM bằng textContent để nội dung Markdown không trở thành HTML chạy được.
+function renderSimulationCatalog() {
+  clearRun();
+  lesson = null;
+  simulation = null;
+  markArea(true);
+  setPresentation(false);
+  byId("catalog").hidden = true;
+  byId("lesson").hidden = true;
+  byId("presentation").hidden = true;
+  byId("simulation-detail").hidden = true;
+  byId("simulation-catalog").hidden = false;
+  byId("simulation-status").textContent = simulationError;
+  byId("simulation-list").replaceChildren(...simulations.map(entry => {
+    const link = make("a", undefined, "simulation-card");
+    link.href = simulationRoute(entry.id);
+    link.append(make("span", "Chương " + entry.chapter, "breadcrumb"),
+      make("strong", entry.title), make("span", entry.summary, "subtitle"));
+    return link;
+  }));
+  byId("simulation-heading").focus();
+}
+
+function sourceButton(label, sourceId) {
+  const link = make("button", label, "source-jump");
+  link.type = "button";
+  link.addEventListener("click", () => {
+    byId("source-selector").value = sourceId;
+    showSource();
+    if (simulation) {
+      byId("simulation-source").open = true;
+      byId("simulation-source-summary").focus();
+    } else {
+      showTab(tabs[2], true);
+    }
+  });
+  return link;
+}
+
+// Chỉ dựng các thẻ do app định nghĩa, nội dung Markdown luôn là văn bản.
+function appendInline(target, text) {
+  const tokens = /\[([^\]]+)\]\(source:([\w-]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\$([^$]+)\$/g;
+  let offset = 0;
+  for (const match of text.matchAll(tokens)) {
+    target.append(document.createTextNode(text.slice(offset, match.index)));
+    const [token, label, sourceId, strong, code, formula] = match;
+    if (sourceId && activeExercise().sources.some(source => source.id === sourceId)) {
+      target.append(sourceButton(label, sourceId));
+    } else if (strong) {
+      target.append(make("strong", strong));
+    } else if (code) {
+      target.append(make("code", code));
+    } else if (formula) {
+      target.append(make("span", formula, "math"));
+    } else {
+      target.append(document.createTextNode(token));
+    }
+    offset = match.index + token.length;
+  }
+  target.append(document.createTextNode(text.slice(offset)));
+  return target;
+}
+
 function renderMarkdown(target, text) {
   target.replaceChildren();
   for (const block of text.trim().split(/\r?\n\s*\r?\n/)) {
     const lines = block.split(/\r?\n/);
     while (lines.length && /^#{1,6}\s+/.test(lines[0])) {
-      target.append(make("h2", lines.shift().replace(/^#{1,6}\s+/, "")));
+      target.append(appendInline(make("h2"), lines.shift().replace(/^#{1,6}\s+/, "")));
     }
     if (!lines.length) continue;
-    if (lines.every(line => /^[-*]\s+/.test(line))) {
+    if (lines[0] === "$$" && lines.at(-1) === "$$") {
+      const formula = make("div", undefined, "math-display");
+      formula.append(...lines.slice(1, -1).map(row => make("div", row, "math")));
+      target.append(formula);
+    } else if (lines.every(line => /^[-*]\s+/.test(line))) {
       const list = make("ul");
-      list.append(...lines.map(line => make("li", line.replace(/^[-*]\s+/, ""))));
+      list.append(...lines.map(line => appendInline(make("li"), line.replace(/^[-*]\s+/, ""))));
       target.append(list);
     } else if (lines.every(line => /^\d+\.\s+/.test(line))) {
       const list = make("ol");
-      list.append(...lines.map(line => make("li", line.replace(/^\d+\.\s+/, ""))));
+      list.append(...lines.map(line => appendInline(make("li"), line.replace(/^\d+\.\s+/, ""))));
       target.append(list);
     } else {
-      target.append(make("p", lines.join(" ")));
+      target.append(appendInline(make("p"), lines.join(" ")));
     }
   }
 }
@@ -113,12 +212,118 @@ function showTab(active, focus = false) {
 }
 
 function showSource() {
-  if (!lesson) return;
-  const source = lesson.sources[Number(byId("source-selector").value)];
+  const source = activeExercise()?.sources.find(item => item.id === byId("source-selector").value);
   if (!source) return;
   byId("source-path").textContent = source.file + " · dòng " + source.line + " · " + source.symbol;
   byId("source-code").textContent = source.code;
+  byId("source-link").hidden = source.file.startsWith("app/");
   byId("source-link").href = repository + source.file.split("/").map(encodeURIComponent).join("/");
+}
+
+function renderSources(sources, selected) {
+  byId("source-selector").replaceChildren(...sources.map(source => {
+    const option = make("option", source.label);
+    option.value = source.id;
+    return option;
+  }));
+  if (selected) byId("source-selector").value = selected;
+  showSource();
+}
+
+function renderInputs(fields) {
+  byId("run-inputs").replaceChildren();
+  byId("sample-inputs").replaceChildren();
+  for (const field of fields) {
+    if (field.type === "count-batch") {
+      byId("run-inputs").append(renderBatchInput(field));
+      continue;
+    }
+    const label = make("label");
+    const caption = make("span", field.label);
+    label.append(caption);
+    const control = make(field.type === "select" ? "select" : "input");
+    control.name = field.id;
+    if (field.type === "select") {
+      for (const entry of field.options) {
+        const option = make("option", entry.label);
+        option.value = entry.value;
+        control.append(option);
+      }
+    } else {
+      control.type = field.type === "log-range" ? "range" : "number";
+      control.required = true;
+      control.min = field.min;
+      control.max = field.max;
+      control.step = field.type === "number" ? "any" : "1";
+    }
+    control.value = field.default;
+    if (field.type === "log-range") {
+      const readout = make("span", "", "range-readout");
+      readout.setAttribute("aria-hidden", "true");
+      caption.append(readout);
+      control.addEventListener("input", () => updateRange(control, readout));
+      updateRange(control, readout);
+    }
+    label.append(control);
+    byId("run-inputs").append(label);
+    const group = make("div");
+    const value = field.type === "select" ? control.selectedOptions[0].textContent
+      : field.type === "log-range" ? powerLabel(field.default) : format(field.default);
+    group.append(make("dt", field.label + " mẫu"), make("dd", value));
+    byId("sample-inputs").append(group);
+  }
+  for (const id of ["sample-inputs", "run-inputs", "reset-inputs"]) byId(id).hidden = !fields.length;
+}
+
+function renderBatchInput(field) {
+  const group = make("div", undefined, "batch-controls");
+  const control = make("input");
+  control.type = "hidden";
+  control.name = field.id;
+  control.value = field.default;
+  control.dataset.max = field.max;
+  const actions = [
+    ["Sinh thêm mẫu", count => Math.min(field.max, count + field.batch)],
+    ["Chạy đủ " + format(field.max), () => field.max],
+  ];
+  group.append(control);
+  actions.forEach(([label, next], index) => {
+    const button = make("button", label, index === 0 ? "button primary" : "button");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      control.value = next(Number(control.value));
+      updateBatch(control);
+      runExercise();
+    });
+    group.append(button);
+  });
+  return group;
+}
+
+function updateBatch(control) {
+  const isFull = Number(control.value) >= Number(control.dataset.max);
+  for (const button of control.parentElement.querySelectorAll("button")) button.disabled = isFull;
+}
+
+function powerLabel(exponent) {
+  const raised = {"-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹"};
+  return "10" + [...String(exponent)].map(digit => raised[digit]).join("");
+}
+
+function updateRange(control, readout) {
+  const exponent = control.valueAsNumber;
+  readout.textContent = powerLabel(exponent);
+  control.setAttribute("aria-valuetext", "10 mũ " + exponent);
+}
+
+function clearRun() {
+  activeRun?.abort();
+  activeRun = null;
+  byId("run-results").replaceChildren();
+  byId("run-status").textContent = "";
+  byId("run-status").classList.remove("error");
+  byId("run").disabled = false;
+  byId("run").hidden = Boolean(simulation);
 }
 
 function renderLesson(data, chapter) {
@@ -130,31 +335,67 @@ function renderLesson(data, chapter) {
   byId("lesson-title").textContent = data.title;
   byId("lesson-context").textContent = "Chương " + chapter.number + " / " + groups[data.kind];
   renderMarkdown(byId("problem-content"), data.problem);
+  solutionLayout.append(resultPane);
   renderMarkdown(byId("solution-content"), data.solution);
-  byId("run-results").replaceChildren();
-  byId("run-status").textContent = "";
-  byId("run-status").classList.remove("error");
-  byId("run").disabled = false;
-  byId("source-selector").replaceChildren(...data.sources.map((source, index) => {
-    const option = make("option", source.label);
-    option.value = index;
-    return option;
-  }));
-  showSource();
+  byId("run-heading").textContent = "Chạy thuật toán";
+  byId("lesson").append(sourcePanel);
+  sourcePanel.setAttribute("role", "tabpanel");
+  sourcePanel.setAttribute("aria-labelledby", "source-tab");
+  renderInputs(data.inputs);
+  updateRunLabel();
+  clearRun();
+  renderSources(data.sources);
   showTab(tabs[0], true);
   renderChapters(chapter.id);
+}
+
+function renderSimulation(data) {
+  simulation = data;
+  byId("simulation-catalog").hidden = true;
+  byId("simulation-detail").hidden = false;
+  byId("presentation").hidden = false;
+  byId("simulation-context").textContent = "Chương " + data.chapter;
+  byId("simulation-title").textContent = data.title;
+  byId("simulation-question").textContent = data.question;
+  byId("simulation-observation").textContent = data.observation;
+  const related = byId("simulation-related");
+  const relatedLesson = chapters.flatMap(chapter => chapter.lessons).find(item => item.id === data.related);
+  related.hidden = !relatedLesson;
+  if (relatedLesson) {
+    related.href = routeForLesson(relatedLesson.id);
+    related.textContent = "Bài liên quan · " + relatedLesson.title;
+  }
+  byId("simulation-workspace").append(resultPane);
+  byId("run-heading").textContent = "Dữ liệu và kết quả";
+  const source = byId("simulation-source");
+  source.open = false;
+  source.append(sourcePanel);
+  sourcePanel.removeAttribute("role");
+  sourcePanel.removeAttribute("aria-labelledby");
+  sourcePanel.hidden = false;
+  renderSources(data.sources, data.source);
+  const explanation = byId("simulation-explanation");
+  explanation.hidden = !data.problem && !data.solution;
+  explanation.open = false;
+  renderMarkdown(byId("simulation-explanation-content"), [data.problem, data.solution].filter(Boolean).join("\n\n"));
+  renderInputs(data.inputs);
+  byId("simulation-title").focus();
+  runExercise();
 }
 
 function format(value) {
   if (Array.isArray(value)) return "(" + value.map(format).join("; ") + ")";
   if (typeof value === "boolean") return value ? "Có" : "Không";
   if (typeof value !== "number") return String(value);
-  if (Math.abs(value) < 1e-12) return "0";
+  if (value === 0) return "0";
   return (Math.abs(value) < 0.0001 ? scientific : number).format(value);
 }
 
 function renderTable(model) {
   const frame = make("div", undefined, "table-wrap");
+  frame.tabIndex = 0;
+  frame.setAttribute("role", "region");
+  frame.setAttribute("aria-label", model.title);
   const table = make("table");
   const head = make("thead");
   const row = make("tr");
@@ -175,38 +416,297 @@ function renderTable(model) {
   return frame;
 }
 
-function renderGeometry(model) {
+function makePlot(viewBox, className, description) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 390 235");
+  svg.setAttribute("viewBox", viewBox);
   svg.setAttribute("role", "img");
-  svg.setAttribute("class", "geometry");
-  svg.setAttribute("aria-label", "Thuyền ở " + format(model.boat) + ", điểm gần nhất " + format(model.point));
-  const [xmin, xmax, ymin, ymax] = model.bounds;
-  const x = value => 53 + 32 * value;
-  const y = value => 202 - 28 * value;
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-label", description);
   function mark(tag, attrs, label) {
     const shape = document.createElementNS(ns, tag);
     for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
     if (label) shape.textContent = label;
     svg.append(shape);
   }
-  for (let k = 0; k <= 8; k += 1) mark("line", {x1: x(k), x2: x(k), y1: 27, y2: 202, stroke: "#d9e7f2"});
-  for (let k = 0; k <= 6; k += 1) mark("line", {x1: 49, x2: 320, y1: y(k), y2: y(k), stroke: "#d9e7f2"});
-  mark("line", {x1: 43, x2: 323, y1: y(0), y2: y(0), stroke: "#557086"});
-  mark("line", {x1: x(0), x2: x(0), y1: 25, y2: 211, stroke: "#557086"});
-  mark("rect", {x: x(xmin), y: y(ymax), width: x(xmax)-x(xmin), height: y(ymin)-y(ymax), fill: "#cceae6", stroke: "#067467"});
-  mark("text", {x: 91, y: 166, fill: "#067467", "font-size": 14}, "Đảo");
-  mark("text", {x: 326, y: y(0) + 4, fill: "#4d667e", "font-size": 13}, "x₁");
-  mark("text", {x: x(0) - 15, y: 22, fill: "#4d667e", "font-size": 13}, "x₂");
+  return {svg, mark};
+}
+
+function geometryFrame(model) {
   const [bx, by] = model.boat;
-  const [px, py] = model.point;
-  mark("line", {x1: x(bx), y1: y(by), x2: x(px), y2: y(py), stroke: "#b2582b", "stroke-width": 2, "stroke-dasharray": "5 4"});
-  mark("circle", {cx: x(bx), cy: y(by), r: 6, fill: "#b2582b"});
-  mark("rect", {x: x(px) - 4, y: y(py) - 4, width: 8, height: 8, fill: "#067467"});
-  mark("text", {x: x(bx) + 9, y: y(by) - 7, fill: "#132c43", "font-size": 14}, "Thuyền " + format(model.boat));
-  mark("text", {x: x(px) + 8, y: y(py) + 18, fill: "#132c43", "font-size": 14}, format(model.point));
+  const [xmin, xmax, ymin, ymax] = model.bounds;
+  const left = Math.min(xmin, bx);
+  const right = Math.max(xmax, bx);
+  const bottom = Math.min(ymin, by);
+  const top = Math.max(ymax, by);
+  const scale = Math.min(315 / (right - left), 190 / (top - bottom));
+  const x = value => 220 + scale * (value - (left + right) / 2);
+  const y = value => 145 - scale * (value - (bottom + top) / 2);
+  const coordinates = (sx, sy) => [(sx - x(0)) / scale, (y(0) - sy) / scale];
+  return {left, right, bottom, top, x, y, scale, coordinates};
+}
+
+function renderGeometry(model, frame = geometryFrame(model), interactive = false) {
+  const description = "Thuyền ở " + format(model.boat) +
+    (model.point ? ", điểm gần nhất " + format(model.point) : "");
+  const {svg, mark} = makePlot("0 0 440 290", "geometry", description);
+  const [bx, by] = model.boat;
+  const [xmin, xmax, ymin, ymax] = model.bounds;
+  const {left, right, bottom, top, x, y, scale} = frame;
+  const step = Math.ceil(Math.max(right - left, top - bottom) / 8);
+  for (let k = Math.ceil(left / step) * step; k <= right; k += step) {
+    mark("line", {x1: x(k), x2: x(k), y1: 32, y2: 254, class: "plot-grid"});
+    mark("text", {x: x(k), y: 271, "text-anchor": "middle"}, String(k));
+  }
+  for (let k = Math.ceil(bottom / step) * step; k <= top; k += step) {
+    mark("line", {x1: 43, x2: 397, y1: y(k), y2: y(k), class: "plot-grid"});
+    mark("text", {x: 30, y: y(k) + 4, "text-anchor": "middle"}, String(k));
+  }
+  mark("line", {x1: 43, x2: 397, y1: y(0), y2: y(0), class: "plot-axis"});
+  mark("line", {x1: x(0), x2: x(0), y1: 32, y2: 254, class: "plot-axis"});
+  mark("text", {x: 403, y: y(0) + 4}, "x₁");
+  mark("text", {x: x(0), y: 23, "text-anchor": "middle"}, "x₂");
+  mark("rect", {x: x(xmin), y: y(ymax), width: (xmax - xmin) * scale, height: (ymax - ymin) * scale, class: "plot-island"});
+  mark("text", {x: x((xmin + xmax) / 2), y: y((ymin + ymax) / 2) + 4, "text-anchor": "middle"}, "Đảo");
+  const [px, py] = model.point || [];
+  if (model.point) mark("line", {x1: x(bx), y1: y(by), x2: x(px), y2: y(py), class: "plot-route"});
+  mark("circle", {cx: x(bx), cy: y(by), r: 6, class: "plot-boat"});
+  if (model.point) {
+    mark("rect", {x: x(px) - 3, y: y(py) - 3, width: 6, height: 6, class: "plot-point"});
+    mark("text", {x: x(px), y: y(py) + 18, "text-anchor": "middle", class: "plot-label"},
+      bx === px && by === py ? "Trùng điểm đến" : "Điểm gần nhất");
+  }
+  mark("text", {x: x(bx), y: y(by) - 10, "text-anchor": "middle", class: "plot-label"}, "Thuyền");
+  if (interactive) mark("circle", {cx: x(bx), cy: y(by), r: 15, class: "boat-handle"});
   return svg;
+}
+
+function showBoat(model) {
+  const plot = byId("drag-plot");
+  boatFrame = boatDrag?.frame || geometryFrame(model);
+  plot.hidden = false;
+  plot.replaceChildren(renderGeometry(model, boatFrame, true));
+}
+
+function showBoatPreview() {
+  if (boatBounds) {
+    const {x, y} = currentInputs();
+    showBoat({boat: [x, y], bounds: boatBounds, point: null});
+  }
+}
+
+function resetBoat() {
+  clearTimeout(boatTimer);
+  boatTimer = null;
+  const plot = byId("drag-plot");
+  if (boatDrag && plot.hasPointerCapture(boatDrag.id)) plot.releasePointerCapture(boatDrag.id);
+  boatDrag = null;
+  boatFrame = null;
+  boatBounds = null;
+  plot.hidden = true;
+  plot.replaceChildren();
+}
+
+function dragCoordinates(event, frame, inverse) {
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
+  const sx = Math.max(47, Math.min(393, point.x));
+  const sy = Math.max(36, Math.min(248, point.y));
+  return frame.coordinates(sx, sy);
+}
+
+const dragPlot = byId("drag-plot");
+dragPlot.addEventListener("pointerdown", event => {
+  if (boatDrag || event.button !== 0 || !event.target.closest(".boat-handle")) return;
+  const inverse = event.target.ownerSVGElement.getScreenCTM().inverse();
+  const [cursorX, cursorY] = dragCoordinates(event, boatFrame, inverse);
+  const {x, y} = currentInputs();
+  boatDrag = {id: event.pointerId, frame: boatFrame, inverse, dx: x - cursorX, dy: y - cursorY};
+  dragPlot.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+
+dragPlot.addEventListener("pointermove", event => {
+  if (event.pointerId !== boatDrag?.id) return;
+  const [x, y] = dragCoordinates(event, boatDrag.frame, boatDrag.inverse);
+  const controls = byId("run-form").elements;
+  const xField = controls.namedItem("x");
+  const yField = controls.namedItem("y");
+  const current = currentInputs();
+  const bounded = (value, field) => Math.max(Number(field.min),
+    Math.min(Number(field.max), Math.round(value * 10) / 10));
+  const nextX = bounded(x + boatDrag.dx, xField);
+  const nextY = bounded(y + boatDrag.dy, yField);
+  if (current.x === nextX && current.y === nextY) return;
+  xField.value = nextX;
+  yField.value = nextY;
+  clearRun();
+  showBoatPreview();
+  byId("run-status").textContent = "Đang chạy thuật toán…";
+  clearTimeout(boatTimer);
+  boatTimer = setTimeout(runExercise, 45);
+});
+
+function finishBoatDrag(event) {
+  if (event.pointerId !== boatDrag?.id) return;
+  boatDrag = null;
+  if (boatTimer !== null) runExercise();
+}
+
+dragPlot.addEventListener("pointerup", finishBoatDrag);
+dragPlot.addEventListener("pointercancel", finishBoatDrag);
+dragPlot.addEventListener("lostpointercapture", finishBoatDrag);
+
+function renderDistribution(model) {
+  const caption = make("figcaption", model.title);
+  const legend = make("div", undefined, "chart-legend");
+  legend.append(make("span", model.discrete ? "Tần suất mẫu" : "Mật độ mẫu", "chart-samples"),
+    make("span", model.discrete ? "PMF lý thuyết" : "PDF lý thuyết", "chart-theory"));
+  const figure = make("figure", undefined, "chart");
+  const {svg, mark} = makePlot("0 0 420 165", "distribution",
+    "Phân phối " + model.title + " của dữ liệu mẫu và lý thuyết");
+  const left = 51;
+  const right = 407;
+  const top = 13;
+  const bottom = 134;
+  const min = model.bars[0][0];
+  const max = model.bars.at(-1)[1];
+  const peak = 1.08 * Math.max(...model.bars.map(bar => bar[2]), ...model.theory.map(point => point[1]));
+  const x = value => left + (right - left) * (value - min) / (max - min);
+  const y = value => bottom - (bottom - top) * value / peak;
+  const axis = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 2});
+  for (let k = 0; k <= 4; k += 1) {
+    const value = peak * k / 4;
+    mark("line", {x1: left, x2: right, y1: y(value), y2: y(value), class: "plot-grid"});
+    mark("text", {x: left - 6, y: y(value) + 4, "text-anchor": "end"}, axis.format(value));
+  }
+  const first = model.discrete ? Math.ceil(min) : min;
+  const last = model.discrete ? Math.floor(max) : max;
+  for (let k = 0; k <= 4; k += 1) {
+    const position = first + (last - first) * k / 4;
+    const value = model.discrete ? Math.round(position) : position;
+    mark("text", {x: x(value), y: bottom + 17, "text-anchor": "middle"}, axis.format(value));
+  }
+  for (const [start, end, height] of model.bars) {
+    mark("rect", {x: x(start), y: y(height), width: x(end) - x(start),
+      height: bottom - y(height), class: "plot-samples"});
+  }
+  if (model.discrete) {
+    for (const [value, probability] of model.theory) {
+      mark("circle", {cx: x(value), cy: y(probability), r: 2.6, class: "plot-discrete"});
+    }
+  } else {
+    const points = model.theory.map(([value, density]) => x(value) + "," + y(density));
+    mark("polyline", {points: points.join(" "), class: "plot-theory"});
+  }
+  mark("line", {x1: left, x2: right, y1: bottom, y2: bottom, class: "plot-axis"});
+  mark("line", {x1: left, x2: left, y1: top, y2: bottom, class: "plot-axis"});
+  figure.append(caption, svg, legend);
+  return figure;
+}
+
+function plotLegend(entries) {
+  const legend = make("div", undefined, "chart-legend");
+  legend.append(...entries.map(([label, style]) => make("span", label, style)));
+  return legend;
+}
+
+function renderLogChart(model) {
+  const {steps, series, selected} = model;
+  const figure = make("figure", undefined, "chart lesson-chart");
+  const {svg, mark} = makePlot("0 0 440 247", "study-plot",
+    "Sai số tuyệt đối bằng float64 theo bước sai phân trên hai trục log.");
+  const powers = steps.map(step => Math.log10(step));
+  const values = series.flatMap(entry => entry.values);
+  const logs = values.filter(value => value > 0).map(value => Math.log10(value));
+  const low = Math.min(-1, Math.floor(Math.min(...logs)));
+  const high = Math.max(low + 1, Math.ceil(Math.max(...logs)));
+  const left = 52;
+  const right = 419;
+  const bottom = 197;
+  const x = index => left + (powers[index] - powers[0]) / (powers.at(-1) - powers[0]) * (right - left);
+  const y = log => bottom - (log - low) / (high - low) * 171;
+  const tickSize = Math.ceil((high - low) / 5);
+  for (let power = low; power <= high; power += tickSize) {
+    mark("line", {x1: left, x2: right, y1: y(power), y2: y(power), class: "plot-grid"});
+    mark("text", {x: left - 7, y: y(power) + 4, "text-anchor": "end"}, powerLabel(power));
+  }
+  powers.forEach((power, index) => {
+    if (index % 3 === 0 || index === powers.length - 1) {
+      mark("text", {x: x(index), y: 224, "text-anchor": "middle"}, powerLabel(Math.round(power)));
+    }
+  });
+  mark("text", {x: left, y: 15}, "Sai số tuyệt đối");
+  mark("text", {x: right, y: 242, "text-anchor": "end"}, "Bước δ");
+  mark("line", {x1: left, x2: right, y1: bottom, y2: bottom, class: "plot-axis"});
+  mark("line", {x1: left, x2: left, y1: 26, y2: bottom, class: "plot-axis"});
+  mark("line", {x1: x(selected), x2: x(selected), y1: 26, y2: bottom + 12, class: "plot-selected"});
+  if (values.includes(0)) {
+    mark("text", {x: left - 7, y: bottom + 16, "text-anchor": "end"}, "0");
+    mark("line", {x1: left, x2: right, y1: bottom + 12, y2: bottom + 12, class: "plot-grid"});
+  }
+  series.forEach((entry, seriesIndex) => {
+    const style = seriesIndex === 0 ? "series-first" : "series-second";
+    const path = entry.values.map((value, index) => value > 0
+      ? (index === 0 || entry.values[index - 1] === 0 ? "M" : "L") + x(index) + "," + y(Math.log10(value))
+      : "").join(" ");
+    mark("path", {d: path, class: "plot-series " + style});
+    entry.values.forEach((value, index) => {
+      if (index !== selected && value > 0) return;
+      const cx = x(index);
+      const cy = value === 0 ? bottom + 12 : y(Math.log10(value));
+      const marker = "plot-marker " + style;
+      if (seriesIndex === 0) mark("circle", {cx, cy, r: 5, class: marker});
+      else mark("rect", {x: cx - 4, y: cy - 4, width: 8, height: 8, class: marker});
+    });
+  });
+  figure.append(make("figcaption", "Sai số đo được · thang log–log"), svg,
+    plotLegend(series.map((entry, index) => [entry.label, index === 0 ? "legend-first" : "legend-second"])),
+    make("p", "Nếu có sai số bằng 0, điểm nằm ở hàng 0 dưới trục log và đường bị ngắt tại đó.", "chart-note"));
+  return figure;
+}
+
+function renderIntervalChart({rows, reference}) {
+  const figure = make("figure", undefined, "chart lesson-chart");
+  const title = rows.length + " khoảng Wald · lượt " + format(rows[0].trial) +
+    "–" + format(rows.at(-1).trial);
+  const height = 55 + 11 * rows.length;
+  const {svg, mark} = makePlot("0 0 440 " + height, "study-plot",
+    title + ". Đường dọc tại tỷ lệ thật p = " + format(reference) + ".");
+  const left = 39;
+  const right = 415;
+  const bottom = height - 32;
+  const x = value => left + (right - left) * value;
+  mark("text", {x: x(reference), y: 14, "text-anchor": "middle"}, "p = " + format(reference));
+  mark("text", {x: left - 7, y: 15, "text-anchor": "end"}, "Lượt");
+  for (let tick = 0; tick <= 5; tick += 1) {
+    const value = tick / 5;
+    mark("line", {x1: x(value), x2: x(value), y1: 21, y2: bottom, class: "plot-grid"});
+    mark("text", {x: x(value), y: bottom + 17, "text-anchor": "middle"}, format(value));
+  }
+  mark("line", {x1: x(reference), x2: x(reference), y1: 19, y2: bottom, class: "plot-reference"});
+  rows.forEach((row, index) => {
+    const cy = 27 + index * 11;
+    const style = row.covers ? "interval-covered" : "interval-missed";
+    mark("line", {x1: x(row.lower), x2: x(row.upper), y1: cy, y2: cy, class: "plot-interval " + style});
+    for (const bound of [row.lower, row.upper]) {
+      mark("circle", {cx: x(bound), cy, r: 2, class: "plot-endpoint " + style});
+    }
+    if (index === 0 || row.trial % 5 === 0) {
+      mark("text", {x: left - 7, y: cy + 4, "text-anchor": "end"}, row.trial);
+    }
+  });
+  mark("line", {x1: left, x2: right, y1: bottom, y2: bottom, class: "plot-axis"});
+  figure.append(make("figcaption", title), svg, plotLegend([
+    ["Chứa p", "legend-covered"], ["Bỏ sót p", "legend-missed"],
+  ]), make("p", "Hình vẽ các lượt mới nhất. Đổi kiểu khoảng giữ cùng nhóm. Độ phủ tính trên tất cả các lượt đã sinh.", "chart-note"));
+  const detail = make("details", undefined, "interval-details");
+  detail.append(make("summary", "Xem số liệu các khoảng đang vẽ"), renderTable({
+    title,
+    columns: ["Lượt", "Số lần thành công", "Cận dưới", "Cận trên", "Chứa p"],
+    rows: rows.map(row => [row.trial, row.successes, row.lower, row.upper, row.covers]),
+  }));
+  figure.append(detail);
+  return figure;
 }
 
 function renderResult(data) {
@@ -221,13 +721,19 @@ function renderResult(data) {
     }));
     result.append(list);
   }
-  if (data.geometry) result.append(renderGeometry(data.geometry));
+  if (data.geometry && simulation?.interaction === "drag-boat") {
+    boatBounds = data.geometry.bounds;
+    showBoat(data.geometry);
+  } else if (data.geometry) {
+    result.append(renderGeometry(data.geometry));
+  }
+  if (data.logChart) result.append(renderLogChart(data.logChart));
+  if (data.intervalChart) result.append(renderIntervalChart(data.intervalChart));
   for (const model of data.tables || []) result.append(renderTable(model));
-  if (data.figure) {
-    const image = make("img", undefined, "result-image");
-    image.src = data.figure.url;
-    image.alt = data.figure.alt;
-    result.append(image);
+  if (data.charts?.length) {
+    const charts = make("div", undefined, "chart-list");
+    charts.append(...data.charts.map(renderDistribution));
+    result.append(charts);
   }
 }
 
@@ -240,9 +746,32 @@ function setPresentation(enabled) {
 async function navigate() {
   const version = ++routeVersion;
   const [type, chapterId, slug] = location.hash.slice(1).split("/");
+  resetBoat();
+  if (type === "lesson") {
+    const moved = simulations.find(item => item.aliases.includes(chapterId + "/" + slug));
+    if (moved) {
+      clearRun();
+      location.replace(simulationRoute(moved.id));
+      return;
+    }
+  }
+  if (type === "simulation" || type === "simulations") {
+    renderSimulationCatalog();
+    if (type === "simulations" || !chapterId) return;
+    try {
+      const data = await request(simulationEndpoint(chapterId));
+      if (version === routeVersion) renderSimulation(data);
+    } catch (error) {
+      if (version === routeVersion) byId("simulation-status").textContent = error.message;
+    }
+    return;
+  }
   const chapter = chapters.find(item => item.id === chapterId) || chapters.find(item => item.number === 5) || chapters[0];
   renderCatalog(chapter);
-  if (type !== "lesson" || !slug) return;
+  if (type !== "lesson" || !slug) {
+    if (type === "chapter") byId("chapter-title").focus();
+    return;
+  }
   try {
     const data = await request(lessonEndpoint(chapterId + "/" + slug));
     if (version === routeVersion) renderLesson(data, chapter);
@@ -251,35 +780,107 @@ async function navigate() {
   }
 }
 
-byId("run").addEventListener("click", async () => {
-  if (!lesson) return;
-  const selection = lesson;
-  const button = byId("run");
+function currentInputs() {
+  return Object.fromEntries(activeExercise().inputs.map(field => {
+    const control = byId("run-form").elements.namedItem(field.id);
+    if (field.type === "select") return [field.id, control.value];
+    return [field.id, field.type === "count-batch" ? Number(control.value) : control.valueAsNumber];
+  }));
+}
+
+function updateRunLabel() {
+  const inputs = currentInputs();
+  const isSample = activeExercise().inputs.every(field => inputs[field.id] === field.default);
+  byId("run").textContent = isSample ? "Chạy dữ liệu mẫu" : "Chạy dữ liệu hiện tại";
+  return isSample;
+}
+
+byId("run-form").addEventListener("input", () => {
+  if (simulation) {
+    runExercise();
+  } else {
+    clearRun();
+    updateRunLabel();
+  }
+});
+byId("reset-inputs").addEventListener("click", () => {
+  for (const field of activeExercise().inputs) {
+    const control = byId("run-form").elements.namedItem(field.id);
+    control.value = field.default;
+    if (field.type === "log-range") updateRange(control, control.parentElement.querySelector(".range-readout"));
+    if (field.type === "count-batch") updateBatch(control);
+  }
+  if (simulation) {
+    runExercise();
+  } else {
+    clearRun();
+    updateRunLabel();
+  }
+});
+
+async function runExercise() {
+  const exercise = activeExercise();
+  if (!exercise) return;
+  clearTimeout(boatTimer);
+  boatTimer = null;
+  clearRun();
   const status = byId("run-status");
+  if (!byId("run-form").checkValidity()) {
+    status.textContent = "Nhập giá trị hợp lệ trong phạm vi cho phép.";
+    status.classList.add("error");
+    if (simulation?.interaction === "drag-boat") byId("drag-plot").replaceChildren();
+    return;
+  }
+  if (simulation?.interaction === "drag-boat") showBoatPreview();
+  const controller = new AbortController();
+  activeRun = controller;
+  const path = (simulation ? simulationEndpoint(exercise.id) : lessonEndpoint(exercise.id)) + "/run";
+  const isSample = updateRunLabel();
+  const button = byId("run");
   button.disabled = true;
-  status.classList.remove("error");
   status.textContent = "Đang chạy thuật toán…";
+  const options = {method: "POST", signal: controller.signal};
+  if (!isSample) {
+    options.headers = {"Content-Type": "application/json"};
+    options.body = JSON.stringify(currentInputs());
+  }
   try {
-    const result = await request(lessonEndpoint(selection.id) + "/run", "POST");
-    if (lesson === selection) {
+    const result = await request(path, options);
+    if (activeRun === controller) {
       renderResult(result);
-      status.textContent = "Đã chạy trên dữ liệu mẫu.";
+      status.textContent = isSample ? "Đã chạy trên dữ liệu mẫu." : "Đã chạy trên dữ liệu hiện tại.";
     }
   } catch (error) {
-    if (lesson === selection) {
+    if (activeRun === controller) {
       status.textContent = error.message;
       status.classList.add("error");
+      if (simulation) {
+        button.textContent = "Thử lại";
+        button.hidden = false;
+      }
     }
   } finally {
-    if (lesson === selection) button.disabled = false;
+    if (activeRun === controller) {
+      activeRun = null;
+      button.disabled = false;
+    }
   }
+}
+
+byId("run-form").addEventListener("submit", event => {
+  event.preventDefault();
+  runExercise();
 });
 
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener("click", () => showTab(tab));
   tab.addEventListener("keydown", event => {
-    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
+    if (event.key === "Home" || event.key === "End") {
+      showTab(event.key === "Home" ? tabs[0] : tabs.at(-1), true);
+      return;
+    }
     const step = event.key === "ArrowRight" ? 1 : -1;
     showTab(tabs[(index + step + tabs.length) % tabs.length], true);
   });
@@ -289,8 +890,12 @@ byId("source-selector").addEventListener("change", showSource);
 byId("presentation").addEventListener("click", () => setPresentation(!document.body.classList.contains("presenting")));
 window.addEventListener("hashchange", () => { if (chapters.length) navigate(); });
 
-request("/api/catalog").then(data => {
-  chapters = data;
+const simulationRequest = request("/api/simulations").catch(error => {
+  simulationError = error.message;
+  return [];
+});
+Promise.all([request("/api/catalog"), simulationRequest]).then(data => {
+  [chapters, simulations] = data;
   if (chapters.length) navigate();
 }).catch(error => {
   byId("chapter-summary").textContent = error.message;

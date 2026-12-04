@@ -1,0 +1,26 @@
+{
+  "title": "Ma trận khả nghịch theo tham số",
+  "summary": "Tìm các giá trị m làm định thức bằng 0.",
+  "runner": "parameter_matrix",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "lecture_sample_3_param_m_invertible"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Tính định thức bằng khử",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "det_triangular"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_lecture_sample_3_param_m"
+    }
+  ]
+}

@@ -7,17 +7,20 @@
     {
       "label": "Bài tập",
       "file": "chapters/ch2_vector_spaces/src/exercises.py",
-      "symbol": "lecture_sample_1_gram_schmidt"
+      "symbol": "lecture_sample_1_gram_schmidt",
+      "id": "exercise"
     },
     {
       "label": "Thuật toán",
       "file": "src/mlmath/ch2.py",
-      "symbol": "gram_schmidt"
+      "symbol": "gram_schmidt",
+      "id": "algorithm"
     },
     {
       "label": "Kiểm thử",
       "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
-      "symbol": "test_lecture_samples_ch2"
+      "symbol": "test_lecture_samples_ch2",
+      "id": "test"
     }
   ]
 }

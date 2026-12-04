@@ -1,0 +1,26 @@
+{
+  "title": "Sai số MLE theo cỡ mẫu",
+  "summary": "So RMSE thực nghiệm của ước lượng trung bình với quy luật 1/√n.",
+  "runner": "mle_rmse",
+  "kind": "experiment",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "mle_convergence_rate_experiment"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "MLE trung bình chuẩn một chiều",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "mle_normal_1d"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
+      "symbol": "test_mle_rmse_decays_as_inverse_sqrt_n"
+    }
+  ]
+}

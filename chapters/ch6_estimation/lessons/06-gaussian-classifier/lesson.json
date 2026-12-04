@@ -1,0 +1,26 @@
+{
+  "title": "Phân loại sinh Gaussian",
+  "summary": "Ước lượng phân phối theo từng lớp và phân loại bằng Bayes.",
+  "runner": "gaussian_classifier",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch6_estimation/src/exercises.py",
+      "symbol": "self_posed_ml_gaussian_classifier"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Lớp GaussianGenerativeClassifier",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "GaussianGenerativeClassifier"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch6_estimation/tests/test_ch6_exercises.py",
+      "symbol": "test_self_posed_ml_gaussian_classifier_vs_sklearn"
+    }
+  ]
+}

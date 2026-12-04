@@ -1,0 +1,26 @@
+{
+  "title": "Ánh xạ trên không gian đa thức",
+  "summary": "Biểu diễn đạo hàm cộng 2p trong hai cơ sở của P₂.",
+  "runner": "polynomial_space",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch2_vector_spaces/src/exercises.py",
+      "symbol": "self_posed_basic"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Đổi cơ sở của ánh xạ",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "change_map_basis"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch2_vector_spaces/tests/test_ch2_exercises.py",
+      "symbol": "test_self_posed_basic_polynomial_space"
+    }
+  ]
+}

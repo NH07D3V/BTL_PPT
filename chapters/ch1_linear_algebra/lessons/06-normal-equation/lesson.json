@@ -1,0 +1,26 @@
+{
+  "title": "Hồi quy bằng phương trình chuẩn",
+  "summary": "Tìm hệ số bình phương tối thiểu từ một bộ dữ liệu tổng hợp.",
+  "runner": "normal_equation",
+  "kind": "self",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch1_linear_algebra/src/exercises.py",
+      "symbol": "self_posed_ml_normal_equation"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Giải hệ phương trình chuẩn",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "solve_linear_gj"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch1_linear_algebra/tests/test_ch1_exercises.py",
+      "symbol": "test_self_posed_ml_normal_equation_matches_lstsq"
+    }
+  ]
+}

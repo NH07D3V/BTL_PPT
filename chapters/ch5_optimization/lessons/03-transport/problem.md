@@ -7,3 +7,5 @@ Hai điểm thu cần (800; 600) cuốn. Cước từ kho C đến A, B lần l�
 
 ## Yêu cầu
 Tìm phương án chi phí nhỏ nhất trong mỗi trường hợp và giải thích ý nghĩa của điểm giả.
+
+Chọn trường hợp trong tab Lời giải để chạy bộ giải cho phương án tương ứng.

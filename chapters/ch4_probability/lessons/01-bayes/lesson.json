@@ -7,17 +7,26 @@
     {
       "label": "Bài tập",
       "file": "chapters/ch4_probability/src/exercises.py",
-      "symbol": "lecture_sample_1_factories_bayes"
+      "symbol": "lecture_sample_1_factories_bayes",
+      "id": "exercise"
     },
     {
       "label": "Thuật toán",
       "file": "src/mlmath/ch4.py",
-      "symbol": "bayes_posterior"
+      "symbol": "bayes_posterior",
+      "id": "algorithm"
     },
     {
       "label": "Kiểm thử",
       "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
-      "symbol": "test_lecture_samples_ch4"
+      "symbol": "test_lecture_samples_ch4",
+      "id": "test"
+    },
+    {
+      "id": "total-probability",
+      "label": "Xác suất toàn phần",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "total_probability"
     }
   ]
 }

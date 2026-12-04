@@ -1,0 +1,26 @@
+{
+  "title": "So sánh rủi ro của hai dự án",
+  "summary": "Hai dự án cùng kỳ vọng nhưng khác độ biến động.",
+  "runner": "investment_risk",
+  "kind": "lecture",
+  "sources": [
+    {
+      "id": "exercise",
+      "label": "Bài tập",
+      "file": "chapters/ch4_probability/src/exercises.py",
+      "symbol": "lecture_sample_3_investment_risk"
+    },
+    {
+      "id": "algorithm-1",
+      "label": "Tóm tắt phân phối rời rạc",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "discrete_summary"
+    },
+    {
+      "id": "test",
+      "label": "Kiểm thử",
+      "file": "chapters/ch4_probability/tests/test_ch4_exercises.py",
+      "symbol": "test_lecture_samples_ch4"
+    }
+  ]
+}
