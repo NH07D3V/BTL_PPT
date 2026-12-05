@@ -29,10 +29,54 @@ let lesson = null;
 let simulation = null;
 let routeVersion = 0;
 let activeRun = null;
+let simAnimFrame = null;
+let simVisualInputs = null;
+let simVisualId = null;
+let updatingTimer = null;
 let boatBounds = null;
 let boatFrame = null;
 let boatDrag = null;
 let boatTimer = null;
+
+function stopSimAnimation() {
+  if (simAnimFrame !== null) {
+    cancelAnimationFrame(simAnimFrame);
+    simAnimFrame = null;
+  }
+}
+
+function setStageState(state) {
+  clearTimeout(updatingTimer);
+  updatingTimer = null;
+  const stage = resultPane.querySelector(".result-stage");
+  const simMetrics = byId("sim-metrics");
+  for (const el of [stage, simMetrics]) {
+    if (!el) continue;
+    el.classList.toggle("is-pending", state === "pending");
+    el.classList.toggle("is-updating", state === "updating");
+  }
+}
+
+function hasRenderedOutput() {
+  const results = byId("run-results");
+  const drag = byId("drag-plot");
+  const metrics = byId("sim-metrics");
+  return Boolean(
+    results?.childElementCount ||
+    (drag && !drag.hidden && drag.childElementCount) ||
+    (metrics && !metrics.hidden && metrics.childElementCount)
+  );
+}
+
+function solveSync(runner, inputs) {
+  if (window.StaticSolvers && window.StaticSolvers[runner]) {
+    return {...window.StaticSolvers[runner](inputs), inputs};
+  }
+  if (runner === "boat_simulation") {
+    return {...solveBoatStatic(inputs.x, inputs.y, false), inputs};
+  }
+  return null;
+}
 
 function make(tag, text, className) {
   const element = document.createElement(tag);
@@ -651,8 +695,12 @@ function updateRange(control, readout) {
 }
 
 function clearRun() {
+  stopSimAnimation();
+  setStageState("idle");
   activeRun?.abort();
   activeRun = null;
+  simVisualInputs = null;
+  simVisualId = null;
   byId("run-results").replaceChildren();
   const simMetrics = byId("sim-metrics");
   if (simMetrics) {
@@ -660,7 +708,7 @@ function clearRun() {
     simMetrics.hidden = true;
   }
   byId("run-status").textContent = "";
-  byId("run-status").classList.remove("error");
+  byId("run-status").classList.remove("error", "pending-hint");
   byId("run").disabled = false;
   byId("run").hidden = Boolean(simulation);
 }
@@ -721,8 +769,9 @@ function renderSimulation(data) {
   explanation.open = false;
   renderMarkdown(byId("simulation-explanation-content"), [data.problem, data.solution].filter(Boolean).join("\n\n"));
   renderInputs(data.inputs);
+  clearRun();
   byId("simulation-title").focus();
-  runExercise();
+  runExercise({preserve: false, animate: false});
 }
 
 function format(value) {
@@ -881,17 +930,29 @@ dragPlot.addEventListener("pointermove", event => {
   if (current.x === nextX && current.y === nextY) return;
   xField.value = nextX;
   yField.value = nextY;
-  clearRun();
-  showBoatPreview();
-  byId("run-status").textContent = "Đang chạy thuật toán…";
-  clearTimeout(boatTimer);
-  boatTimer = setTimeout(runExercise, 45);
+  stopSimAnimation();
+  setStageState("idle");
+  const live = solveBoatStatic(nextX, nextY, false);
+  simVisualInputs = {x: nextX, y: nextY};
+  simVisualId = simulation?.id || null;
+  renderResult(live);
+  byId("run-status").textContent = "Đang kéo thuyền trực tiếp…";
+  byId("run-status").classList.remove("error", "pending-hint");
+  if (!STATIC_MODE) {
+    clearTimeout(boatTimer);
+    boatTimer = setTimeout(() => runExercise({preserve: true, animate: false}), 120);
+  }
 });
 
 function finishBoatDrag(event) {
   if (event.pointerId !== boatDrag?.id) return;
   boatDrag = null;
-  if (boatTimer !== null) runExercise();
+  if (STATIC_MODE) {
+    const isSample = updateRunLabel();
+    byId("run-status").textContent = isSample ? "Đã chạy trên dữ liệu mẫu." : "Đã chạy trên dữ liệu hiện tại.";
+  } else if (boatTimer !== null) {
+    runExercise({preserve: true, animate: false});
+  }
 }
 
 dragPlot.addEventListener("pointerup", finishBoatDrag);
@@ -1197,49 +1258,67 @@ function renderCurvePlot(model) {
 function renderResult(data) {
   const result = byId("run-results");
   const simMetrics = byId("sim-metrics");
-  result.replaceChildren();
-  if (simMetrics) {
+  const fragment = document.createDocumentFragment();
+
+  if (data.metrics) {
+    if (simulation && simMetrics) {
+      const existing = simMetrics.querySelector(".result-metrics");
+      const existingItems = existing ? [...existing.children] : [];
+      const canPatch = existingItems.length === data.metrics.length &&
+        existingItems.every((group, idx) => group.firstElementChild?.textContent === data.metrics[idx].label);
+      if (canPatch) {
+        data.metrics.forEach((item, idx) => {
+          existingItems[idx].lastElementChild.textContent = format(item.value);
+        });
+      } else {
+        const list = make("dl", undefined, "result-metrics");
+        list.append(...data.metrics.map(item => {
+          const group = make("div");
+          group.append(make("dt", item.label), make("dd", format(item.value)));
+          return group;
+        }));
+        simMetrics.replaceChildren(list);
+      }
+      simMetrics.hidden = false;
+    } else {
+      const list = make("dl", undefined, "result-metrics");
+      list.append(...data.metrics.map(item => {
+        const group = make("div");
+        group.append(make("dt", item.label), make("dd", format(item.value)));
+        return group;
+      }));
+      fragment.append(list);
+    }
+  } else if (simMetrics) {
     simMetrics.replaceChildren();
     simMetrics.hidden = true;
   }
-  if (data.metrics) {
-    const list = make("dl", undefined, "result-metrics");
-    list.append(...data.metrics.map(item => {
-      const group = make("div");
-      group.append(make("dt", item.label), make("dd", format(item.value)));
-      return group;
-    }));
-    if (simulation && simMetrics) {
-      simMetrics.append(list);
-      simMetrics.hidden = false;
-    } else {
-      result.append(list);
-    }
-  }
+
   if (data.geometry && simulation?.interaction === "drag-boat") {
     boatBounds = data.geometry.bounds;
     showBoat(data.geometry);
   } else if (data.geometry) {
-    result.append(renderGeometry(data.geometry));
+    fragment.append(renderGeometry(data.geometry));
   }
-  if (data.planePlot) result.append(renderPlanePlot(data.planePlot));
-  if (data.curvePlot) result.append(renderCurvePlot(data.curvePlot));
-  if (data.logChart) result.append(renderLogChart(data.logChart));
-  if (data.intervalChart) result.append(renderIntervalChart(data.intervalChart));
+  if (data.planePlot) fragment.append(renderPlanePlot(data.planePlot));
+  if (data.curvePlot) fragment.append(renderCurvePlot(data.curvePlot));
+  if (data.logChart) fragment.append(renderLogChart(data.logChart));
+  if (data.intervalChart) fragment.append(renderIntervalChart(data.intervalChart));
   if (data.tables?.length) {
     if (simulation && data.tables.length > 1) {
       const tgrid = make("div", undefined, "sim-tables-grid");
       tgrid.append(...data.tables.map(renderTable));
-      result.append(tgrid);
+      fragment.append(tgrid);
     } else {
-      for (const model of data.tables) result.append(renderTable(model));
+      for (const model of data.tables) fragment.append(renderTable(model));
     }
   }
   if (data.charts?.length) {
     const charts = make("div", undefined, "chart-list");
     charts.append(...data.charts.map(renderDistribution));
-    result.append(charts);
+    fragment.append(charts);
   }
+  result.replaceChildren(fragment);
 }
 
 function setPresentation(enabled) {
@@ -1251,6 +1330,7 @@ function setPresentation(enabled) {
 async function navigate() {
   const version = ++routeVersion;
   const [type, chapterId, slug] = location.hash.slice(1).split("/");
+  stopSimAnimation();
   resetBoat();
   if (type === "lesson") {
     const moved = simulations.find(item => item.aliases.includes(chapterId + "/" + slug));
@@ -1649,45 +1729,148 @@ async function runExerciseStatic(exercise, inputs, isSample) {
   return cachedStaticJson("./api/runs/lessons/" + slug + ".json");
 }
 
-async function runExercise() {
+async function runExercise({preserve = Boolean(simulation), animate = Boolean(simulation)} = {}) {
   const exercise = activeExercise();
   if (!exercise) return;
   clearTimeout(boatTimer);
   boatTimer = null;
-  clearRun();
+
   const status = byId("run-status");
   if (!byId("run-form").checkValidity()) {
-    status.textContent = "Nhập giá trị hợp lệ trong phạm vi cho phép.";
-    status.classList.add("error");
-    if (simulation?.interaction === "drag-boat") byId("drag-plot").replaceChildren();
+    activeRun?.abort();
+    activeRun = null;
+    stopSimAnimation();
+    if (preserve && hasRenderedOutput()) {
+      setStageState("pending");
+      status.textContent = "Đang giữ đồ thị hiện tại — nhập số hợp lệ để cập nhật.";
+      status.classList.remove("error");
+      status.classList.add("pending-hint");
+    } else {
+      clearRun();
+      status.textContent = "Nhập giá trị hợp lệ trong phạm vi cho phép.";
+      status.classList.add("error");
+      if (simulation?.interaction === "drag-boat") byId("drag-plot").replaceChildren();
+    }
     return;
   }
-  if (simulation?.interaction === "drag-boat") showBoatPreview();
+
+  activeRun?.abort();
+  activeRun = null;
+  if (!preserve) clearRun();
+  setStageState("idle");
+  status.classList.remove("error", "pending-hint");
+
   const controller = new AbortController();
   activeRun = controller;
+  const targetInputs = currentInputs();
   const isSample = updateRunLabel();
   const button = byId("run");
-  button.disabled = true;
-  status.textContent = "Đang chạy thuật toán…";
+  if (!preserve) button.disabled = true;
+
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const continuousFields = (exercise.inputs || []).filter(field => field.type === "number");
+  const canSyncSolve = Boolean(solveSync(exercise.runner, targetInputs));
+  const shouldTween = Boolean(
+    animate &&
+    simulation &&
+    !reduceMotion &&
+    !boatDrag &&
+    canSyncSolve &&
+    simVisualId === simulation.id &&
+    simVisualInputs &&
+    continuousFields.some(field =>
+      Number.isFinite(simVisualInputs[field.id]) &&
+      Number.isFinite(targetInputs[field.id]) &&
+      Math.abs(targetInputs[field.id] - simVisualInputs[field.id]) > 1e-12
+    )
+  );
+
+  // Chạy nội suy mượt mà giữa trạng thái đang hiển thị và giá trị mới (không tắt/nháy hình)
+  let tweenDone = Promise.resolve();
+  if (shouldTween) {
+    stopSimAnimation();
+    const fromInputs = {...simVisualInputs};
+    const duration = 220;
+    const startTime = performance.now();
+    tweenDone = new Promise(resolve => {
+      const step = now => {
+        if (activeRun !== controller) {
+          resolve();
+          return;
+        }
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const frameInputs = {...targetInputs};
+        for (const field of continuousFields) {
+          const a = fromInputs[field.id];
+          const b = targetInputs[field.id];
+          if (Number.isFinite(a) && Number.isFinite(b)) {
+            frameInputs[field.id] = a + (b - a) * eased;
+          }
+        }
+        try {
+          const frameResult = solveSync(exercise.runner, frameInputs);
+          if (frameResult) {
+            simVisualInputs = frameInputs;
+            simVisualId = simulation.id;
+            renderResult(frameResult);
+          }
+        } catch {
+          // Bỏ qua khung trung gian nếu đi qua điểm đặc biệt; khung cuối sẽ cập nhật chính xác
+        }
+        if (progress < 1) {
+          simAnimFrame = requestAnimationFrame(step);
+        } else {
+          simAnimFrame = null;
+          resolve();
+        }
+      };
+      simAnimFrame = requestAnimationFrame(step);
+    });
+  } else {
+    stopSimAnimation();
+    if (!preserve) {
+      status.textContent = "Đang chạy thuật toán…";
+    } else if (!STATIC_MODE) {
+      updatingTimer = setTimeout(() => {
+        if (activeRun === controller) {
+          setStageState("updating");
+          status.textContent = "Đang cập nhật thuật toán…";
+        }
+      }, 150);
+    }
+  }
+
   try {
     let result;
     if (STATIC_MODE) {
-      result = await runExerciseStatic(exercise, currentInputs(), isSample);
+      if (shouldTween) {
+        await tweenDone;
+        result = solveSync(exercise.runner, targetInputs);
+      } else {
+        result = await runExerciseStatic(exercise, targetInputs, isSample);
+      }
     } else {
       const path = (simulation ? simulationEndpoint(exercise.id) : lessonEndpoint(exercise.id)) + "/run";
       const options = {method: "POST", signal: controller.signal};
       if (!isSample) {
         options.headers = {"Content-Type": "application/json"};
-        options.body = JSON.stringify(currentInputs());
+        options.body = JSON.stringify(targetInputs);
       }
-      result = await request(path, options);
+      const [serverResult] = await Promise.all([request(path, options), tweenDone]);
+      result = serverResult;
     }
     if (activeRun === controller) {
+      setStageState("idle");
+      simVisualInputs = {...targetInputs};
+      simVisualId = simulation?.id || null;
       renderResult(result);
       status.textContent = isSample ? "Đã chạy trên dữ liệu mẫu." : "Đã chạy trên dữ liệu hiện tại.";
+      status.classList.remove("error", "pending-hint");
     }
   } catch (error) {
-    if (activeRun === controller) {
+    if (activeRun === controller && error.name !== "AbortError") {
+      setStageState("idle");
       status.textContent = error.message;
       status.classList.add("error");
       if (simulation) {

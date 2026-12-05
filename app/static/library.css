@@ -592,6 +592,16 @@ body.sim-detail-mode .layout { grid-template-columns: 274px minmax(0, 1fr); }
   min-width: 0;
   display: grid;
   gap: 1rem;
+  transition: opacity .18s ease;
+}
+.result-stage, #sim-metrics {
+  transition: opacity .18s ease;
+}
+.result-stage.is-pending, #sim-metrics.is-pending {
+  opacity: .8;
+}
+.result-stage.is-updating, #sim-metrics.is-updating {
+  opacity: .9;
 }
 .simulation-detail .result-stage > #run-results > :first-child,
 .simulation-detail .result-stage > #drag-plot:not([hidden]) > :first-child {
@@ -644,10 +654,14 @@ body.sim-detail-mode .layout { grid-template-columns: 274px minmax(0, 1fr); }
   outline: none;
   border-color: #ffffff;
 }
+.run-inputs input:invalid {
+  border-color: rgba(212, 184, 134, .65);
+}
 .run-inputs input[type="range"] { accent-color: #f4f4f5; border: 0; background: transparent; padding: .25rem 0; }
 .range-readout { margin-left: .55rem; color: #ffffff; font-family: var(--mono); }
 .run-status { margin: .55rem 0 0; font-size: .82rem; color: var(--muted); font-family: var(--mono); }
 .run-status:empty { display: none; }
+.run-status.pending-hint { color: #d4b886; }
 .error { color: var(--error) !important; }
 
 .result-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: .55rem; margin: .85rem 0; }
