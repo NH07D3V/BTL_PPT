@@ -150,3 +150,28 @@ def test_every_runner_registered_is_callable():
     assert len(RUNNERS) >= 40
     for name, fn in RUNNERS.items():
         assert callable(fn), f"Runner {name} không gọi được."
+
+
+def test_build_static_site_outputs_complete_bundle(tmp_path):
+    from app.build_static import build_static_site
+
+    out = tmp_path / "site"
+    stats = build_static_site(out)
+    assert stats["lessons"] == 40
+    assert stats["simulations"] == 4
+    assert stats["vault_items"] == 32
+    assert stats["sources"] >= 50
+
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="mlmath-mode" content="static">' in index_html
+    assert (out / ".nojekyll").is_file()
+    assert (out / "threeui" / "sources" / "interface-lines.html").is_file()
+    assert (out / "api" / "catalog.json").is_file()
+    assert (out / "api" / "simulations.json").is_file()
+    assert (out / "api" / "vault.json").is_file()
+    assert (out / "api" / "sources.json").is_file()
+    assert (out / "api" / "runs" / "finite-difference.json").is_file()
+    assert (out / "api" / "runs" / "transport.json").is_file()
+    assert (out / "api" / "runs" / "wald-coverage-data.json").is_file()
+    assert (out / "api" / "runs" / "distributions-20000.json").is_file()
+    assert (out / "api" / "runs" / "lessons" / "ch5_optimization" / "04-boat.json").is_file()

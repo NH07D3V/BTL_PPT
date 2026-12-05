@@ -4,7 +4,22 @@ Tài liệu này hướng dẫn cài đặt môi trường, chạy nhanh ứng d
 
 ---
 
-## 1. Yêu cầu hệ thống
+## 1. Xem trực tuyến trên GitHub Pages (Không cần cài đặt)
+
+Ứng dụng web đầy đủ (40 bài toán, 4 mô phỏng tương tác kéo thả trực tiếp, Kho tàng 32 thuật toán + xem mã nguồn, nền ThreeUI `Interface Lines`) được xuất bản tự động lên nhánh `gh-pages` qua workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml):
+
+- **Địa chỉ web:** https://nh07d3v.github.io/BTL_PPT/
+- **Cách kích hoạt 1 lần trên GitHub** (nếu repo chưa bật Pages): vào **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)` → Save**.
+- Muốn tự build bản tĩnh cục bộ vào thư mục `_site/`:
+  ```powershell
+  $env:OPENBLAS_NUM_THREADS = "1"
+  $env:PYTHONPATH = "src;."
+  .\.venv\Scripts\python.exe -m app.build_static --out _site
+  ```
+
+---
+
+## 2. Yêu cầu hệ thống (khi chạy máy chủ Python cục bộ)
 
 - **Python:** phiên bản **3.10 trở lên** (khuyến nghị Python 3.11 hoặc 3.12).
   - Tải tại: https://www.python.org/downloads/
@@ -14,7 +29,7 @@ Tài liệu này hướng dẫn cài đặt môi trường, chạy nhanh ứng d
 
 ---
 
-## 2. Chạy nhanh 1 cú nhấp chuột trên Windows (Khuyến nghị)
+## 3. Chạy nhanh 1 cú nhấp chuột trên Windows (Khuyến nghị)
 
 1. Mở thư mục gốc `BTL_PPT` trong File Explorer.
 2. **Nhấp đúp vào file [`run_web.bat`](run_web.bat)**.
@@ -33,7 +48,7 @@ File `run_web.bat` tự động thực hiện toàn bộ quy trình:
 
 ---
 
-## 3. Cài đặt & chạy thủ công bằng dòng lệnh
+## 4. Cài đặt & chạy thủ công bằng dòng lệnh
 
 ### Windows (PowerShell)
 
@@ -73,7 +88,7 @@ OPENBLAS_NUM_THREADS=1 PYTHONPATH=src:. python -m app.server --port 8765
 
 ---
 
-## 4. Chạy bộ kiểm thử tự động (`pytest`)
+## 5. Chạy bộ kiểm thử tự động (`pytest`)
 
 Chạy toàn bộ kiểm thử từ thư mục gốc:
 
@@ -100,7 +115,7 @@ Hoặc chạy từng nhóm kiểm thử riêng:
 
 ---
 
-## 5. Các khu vực chính trên giao diện Web
+## 6. Các khu vực chính trên giao diện Web
 
 Sau khi mở **`http://127.0.0.1:8765`**, thanh điều hướng trên cùng gồm 3 khu vực:
 
@@ -117,7 +132,7 @@ Sau khi mở **`http://127.0.0.1:8765`**, thanh điều hướng trên cùng g�
 
 ---
 
-## 6. Xử lý sự cố thường gặp
+## 7. Xử lý sự cố thường gặp
 
 | Triệu chứng | Nguyên nhân | Cách khắc phục |
 |---|---|---|

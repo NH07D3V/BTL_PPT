@@ -1,5 +1,7 @@
 "use strict";
 
+const STATIC_MODE = document.querySelector('meta[name="mlmath-mode"]')?.content === "static";
+const staticCache = new Map();
 const byId = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const resultPane = byId("result-pane");
@@ -53,7 +55,8 @@ function routeForLesson(id) {
 }
 
 function lessonEndpoint(id) {
-  return "/api/lessons/" + id.split("/").map(encodeURIComponent).join("/");
+  const path = id.split("/").map(encodeURIComponent).join("/");
+  return STATIC_MODE ? "./api/lessons/" + path + ".json" : "/api/lessons/" + path;
 }
 
 function activeExercise() {
@@ -65,7 +68,18 @@ function simulationRoute(id) {
 }
 
 function simulationEndpoint(id) {
-  return "/api/simulations/" + encodeURIComponent(id);
+  const slug = encodeURIComponent(id);
+  return STATIC_MODE ? "./api/simulations/" + slug + ".json" : "/api/simulations/" + slug;
+}
+
+async function cachedStaticJson(path) {
+  if (!staticCache.has(path)) {
+    staticCache.set(path, request(path).catch(error => {
+      staticCache.delete(path);
+      throw error;
+    }));
+  }
+  return staticCache.get(path);
 }
 
 function markArea(area) {
@@ -237,8 +251,14 @@ async function toggleVaultSource(button, drawer, ref, card) {
   try {
     let snippet = sourceCache.get(key);
     if (!snippet) {
-      const url = "/api/source?file=" + encodeURIComponent(ref.file) + "&symbol=" + encodeURIComponent(ref.symbol);
-      snippet = await request(url);
+      if (STATIC_MODE) {
+        const allSources = await cachedStaticJson("./api/sources.json");
+        snippet = allSources[key];
+        if (!snippet) throw new Error("Không tìm thấy mã nguồn " + ref.symbol + ".");
+      } else {
+        const url = "/api/source?file=" + encodeURIComponent(ref.file) + "&symbol=" + encodeURIComponent(ref.symbol);
+        snippet = await request(url);
+      }
       sourceCache.set(key, snippet);
     }
     if (drawer.dataset.activeKey !== key) return;
@@ -1046,6 +1066,325 @@ byId("reset-inputs").addEventListener("click", () => {
   }
 });
 
+function solveBoatStatic(x0, y0, compare) {
+  const bounds = [0, 4, 0, 3];
+  const G = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const h = [4, 3, 0, 0];
+  const tol = 1e-6;
+  const maxIter = 1000;
+
+  // 1. Dykstra Projected GD (cùng thuật toán với mlmath.ch5.nearest_point_polytope)
+  let dx = x0;
+  let dy = y0;
+  const inc = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  let dykIter = 0;
+  let dykConv = false;
+  for (let step = 0; step < maxIter; step += 1) {
+    const px = dx;
+    const py = dy;
+    for (let i = 0; i < 4; i += 1) {
+      const yx = dx + inc[i][0];
+      const yy = dy + inc[i][1];
+      const g0 = G[i][0];
+      const g1 = G[i][1];
+      const viol = g0 * yx + g1 * yy - h[i];
+      let nx = yx;
+      let ny = yy;
+      if (viol > 0) {
+        nx = yx - viol * g0;
+        ny = yy - viol * g1;
+      }
+      inc[i][0] = yx - nx;
+      inc[i][1] = yy - ny;
+      dx = nx;
+      dy = ny;
+    }
+    dykIter = step + 1;
+    const maxViol = Math.max(dx - 4, dy - 3, -dx, -dy);
+    if (maxViol <= tol && Math.hypot(dx - px, dy - py) <= tol) {
+      dykConv = true;
+      break;
+    }
+  }
+  const dykDist = Math.hypot(dx - x0, dy - y0);
+  const readings = {
+    metrics: [
+      {label: "Vị trí thuyền", value: [x0, y0]},
+      {label: "Điểm gần nhất", value: [dx, dy]},
+      {label: "Khoảng cách", value: dykDist},
+    ],
+    geometry: {boat: [x0, y0], bounds, point: [dx, dy]},
+  };
+  if (!compare) return readings;
+
+  // 2. Frank–Wolfe trên hình chữ nhật [0, 4] × [0, 3]
+  let fx = 0;
+  let fy = 0;
+  let fwIter = 0;
+  let fwConv = false;
+  for (let step = 0; step < maxIter; step += 1) {
+    const gx = fx - x0;
+    const gy = fy - y0;
+    const sx = gx >= 0 ? 0 : 4;
+    const sy = gy >= 0 ? 0 : 3;
+    const vx = sx - fx;
+    const vy = sy - fy;
+    const gap = -(gx * vx + gy * vy);
+    if (gap <= tol) {
+      fwConv = true;
+      break;
+    }
+    const denom = vx * vx + vy * vy;
+    const gamma = denom > 1e-15 ? Math.max(0, Math.min(1, gap / denom)) : 0;
+    fx += gamma * vx;
+    fy += gamma * vy;
+    fwIter = step + 1;
+  }
+  const fwDist = Math.hypot(fx - x0, fy - y0);
+
+  // 3. Chiếu giải tích chính xác trên hộp [0, 4] × [0, 3] (đối chiếu QP)
+  const cx = Math.max(0, Math.min(4, x0));
+  const cy = Math.max(0, Math.min(3, y0));
+  const cDist = Math.hypot(cx - x0, cy - y0);
+
+  return {
+    ...readings,
+    tables: [{
+      title: "So sánh các bộ giải",
+      columns: ["Phương pháp", "Điểm gần nhất", "Khoảng cách", "Vòng lặp", "Trạng thái"],
+      rows: [
+        ["Chiếu Dykstra", [dx, dy], dykDist, dykIter, dykConv ? "Hội tụ" : "Đạt giới hạn vòng lặp"],
+        ["Frank–Wolfe", [fx, fy], fwDist, fwIter, fwConv ? "Hội tụ" : "Đạt giới hạn vòng lặp"],
+        ["QP giải tích (hộp)", [cx, cy], cDist, 1, "Hội tụ"],
+      ],
+    }],
+  };
+}
+
+function lgammaJS(z) {
+  const p = [
+    676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+    9.9843695780195716e-6, 1.5056327351493116e-7,
+  ];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgammaJS(1 - z);
+  const zm = z - 1;
+  let x = 0.99999999999980993;
+  for (let i = 0; i < p.length; i += 1) x += p[i] / (zm + i + 1);
+  const t = zm + p.length - 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (zm + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+function solveDistributionsStatic(size) {
+  let seed = 42 >>> 0;
+  const rand = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const binomial = new Int32Array(size);
+  const poisson = new Int32Array(size);
+  const normal = new Float64Array(size);
+  const uniform = new Float64Array(size);
+  const exponential = new Float64Array(size);
+  const expNeg4 = Math.exp(-4.0);
+  let spareNorm = null;
+
+  for (let i = 0; i < size; i += 1) {
+    let b = 0;
+    for (let t = 0; t < 12; t += 1) if (rand() < 0.35) b += 1;
+    binomial[i] = b;
+
+    let L = 1.0;
+    let k = 0;
+    do {
+      k += 1;
+      L *= Math.max(rand(), 1e-16);
+    } while (L > expNeg4);
+    poisson[i] = k - 1;
+
+    if (spareNorm !== null) {
+      normal[i] = 1.0 + 1.5 * spareNorm;
+      spareNorm = null;
+    } else {
+      const u1 = Math.max(rand(), 1e-16);
+      const u2 = rand();
+      const r = Math.sqrt(-2.0 * Math.log(u1));
+      const th = 2.0 * Math.PI * u2;
+      normal[i] = 1.0 + 1.5 * r * Math.cos(th);
+      spareNorm = r * Math.sin(th);
+    }
+
+    uniform[i] = -1.0 + 4.0 * rand();
+    exponential[i] = -Math.log(1.0 - Math.min(rand(), 1.0 - 1e-16)) / 1.5;
+  }
+
+  const stats = arr => {
+    let sum = 0;
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = 0; i < arr.length; i += 1) {
+      const v = arr[i];
+      sum += v;
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const mean = sum / arr.length;
+    let ss = 0;
+    for (let i = 0; i < arr.length; i += 1) {
+      const d = arr[i] - mean;
+      ss += d * d;
+    }
+    return {mean, var: ss / (arr.length - 1), min, max};
+  };
+
+  const binomPmf = k => Math.exp(
+    lgammaJS(13) - lgammaJS(k + 1) - lgammaJS(13 - k) + k * Math.log(0.35) + (12 - k) * Math.log(0.65)
+  );
+  const poisPmf = k => Math.exp(k * Math.log(4.0) - 4.0 - lgammaJS(k + 1));
+  const normPdf = x => {
+    const z = (x - 1.0) / 1.5;
+    return Math.exp(-0.5 * z * z) / (1.5 * Math.sqrt(2 * Math.PI));
+  };
+  const unifPdf = x => (x >= -1.0 && x <= 3.0 ? 0.25 : 0.0);
+  const expPdf = x => (x >= 0.0 ? 1.5 * Math.exp(-1.5 * x) : 0.0);
+
+  const makeChart = (label, arr, probFn, lo, hi, discrete) => {
+    if (discrete) {
+      const counts = new Float64Array(hi + 1);
+      for (let i = 0; i < arr.length; i += 1) {
+        if (arr[i] >= lo && arr[i] <= hi) counts[arr[i]] += 1;
+      }
+      const bars = [];
+      const theory = [];
+      for (let k = lo; k <= hi; k += 1) {
+        bars.push([k - 0.34, k + 0.34, counts[k] / arr.length]);
+        theory.push([k, probFn(k)]);
+      }
+      return {title: label, discrete: true, bars, theory};
+    }
+    const bins = 24;
+    const width = (hi - lo) / bins;
+    const counts = new Float64Array(bins);
+    for (let i = 0; i < arr.length; i += 1) {
+      const v = arr[i];
+      if (v >= lo && v <= hi) {
+        const idx = Math.min(bins - 1, Math.floor((v - lo) / width));
+        counts[idx] += 1;
+      }
+    }
+    const bars = [];
+    for (let b = 0; b < bins; b += 1) {
+      const s = lo + b * width;
+      bars.push([s, s + width, counts[b] / (arr.length * width)]);
+    }
+    const theory = [];
+    for (let i = 0; i <= 100; i += 1) {
+      const x = lo + (hi - lo) * i / 100;
+      theory.push([x, probFn(x)]);
+    }
+    return {title: label, discrete: false, bars, theory};
+  };
+
+  const sBin = stats(binomial);
+  const sPoi = stats(poisson);
+  const sNor = stats(normal);
+  const sUni = stats(uniform);
+  const sExp = stats(exponential);
+
+  return {
+    tables: [{
+      title: "Thống kê từ lần sinh mẫu",
+      columns: ["Phân phối", "Số mẫu", "Trung bình", "Phương sai"],
+      rows: [
+        ["Nhị thức", size, sBin.mean, sBin.var],
+        ["Poisson", size, sPoi.mean, sPoi.var],
+        ["Chuẩn", size, sNor.mean, sNor.var],
+        ["Đều", size, sUni.mean, sUni.var],
+        ["Mũ", size, sExp.mean, sExp.var],
+      ],
+    }],
+    charts: [
+      makeChart("Nhị thức", binomial, binomPmf, 0, 12, true),
+      makeChart("Poisson", poisson, poisPmf, 0, Math.max(12, Math.round(sPoi.max)), true),
+      makeChart("Chuẩn", normal, normPdf, Math.min(-4, sNor.min), Math.max(6, sNor.max), false),
+      makeChart("Đều", uniform, unifPdf, -1, 3, false),
+      makeChart("Mũ", exponential, expPdf, 0, Math.max(4, sExp.max), false),
+    ],
+  };
+}
+
+async function runExerciseStatic(exercise, inputs, isSample) {
+  const runner = exercise.runner;
+  if (runner === "boat_simulation") {
+    return {...solveBoatStatic(inputs.x, inputs.y, false), inputs};
+  }
+  if (runner === "boat") {
+    if (isSample) {
+      return cachedStaticJson("./api/runs/lessons/ch5_optimization/04-boat.json");
+    }
+    return {...solveBoatStatic(inputs.x, inputs.y, true), inputs};
+  }
+  if (runner === "finite_difference_error") {
+    const all = await cachedStaticJson("./api/runs/finite-difference.json");
+    const hit = all[String(inputs.exponent)];
+    if (!hit) throw new Error("Bước sai phân nằm ngoài phạm vi hỗ trợ.");
+    return hit;
+  }
+  if (runner === "transport") {
+    const all = await cachedStaticJson("./api/runs/transport.json");
+    const hit = all[inputs.case];
+    if (!hit) throw new Error("Trường hợp vận tải không hợp lệ.");
+    return hit;
+  }
+  if (runner === "wald_coverage") {
+    const raw = await cachedStaticJson("./api/runs/wald-coverage-data.json");
+    const bounds = raw.bounds[inputs.alternative];
+    if (!bounds) throw new Error("Kiểu khoảng Wald không hợp lệ.");
+    const trials = inputs.trials;
+    const p = raw.p;
+    const slice = raw.successes.slice(0, trials);
+    let hits = 0;
+    for (let i = 0; i < slice.length; i += 1) {
+      const [lo, hi] = bounds[slice[i]];
+      if (lo <= p && p <= hi) hits += 1;
+    }
+    const tailCount = Math.min(25, slice.length);
+    const startTrial = trials - tailCount + 1;
+    const rows = [];
+    for (let i = 0; i < tailCount; i += 1) {
+      const count = slice[slice.length - tailCount + i];
+      const [lower, upper] = bounds[count];
+      rows.push({
+        trial: startTrial + i,
+        successes: count,
+        lower,
+        upper,
+        covers: lower <= p && p <= upper,
+      });
+    }
+    return {
+      metrics: [
+        {label: "Độ phủ thực nghiệm (%)", value: 100 * hits / trials},
+        {label: "Số lượt phủ", value: hits},
+        {label: "Tổng số lượt", value: trials},
+        {label: "Mức danh nghĩa (%)", value: 100 * raw.confidence},
+      ],
+      intervalChart: {reference: p, rows},
+      inputs,
+    };
+  }
+  if (runner === "distributions") {
+    if (inputs.size === 20000) {
+      return cachedStaticJson("./api/runs/distributions-20000.json");
+    }
+    return {...solveDistributionsStatic(inputs.size), inputs};
+  }
+  const slug = exercise.id.split("/").map(encodeURIComponent).join("/");
+  return cachedStaticJson("./api/runs/lessons/" + slug + ".json");
+}
+
 async function runExercise() {
   const exercise = activeExercise();
   if (!exercise) return;
@@ -1062,18 +1401,23 @@ async function runExercise() {
   if (simulation?.interaction === "drag-boat") showBoatPreview();
   const controller = new AbortController();
   activeRun = controller;
-  const path = (simulation ? simulationEndpoint(exercise.id) : lessonEndpoint(exercise.id)) + "/run";
   const isSample = updateRunLabel();
   const button = byId("run");
   button.disabled = true;
   status.textContent = "Đang chạy thuật toán…";
-  const options = {method: "POST", signal: controller.signal};
-  if (!isSample) {
-    options.headers = {"Content-Type": "application/json"};
-    options.body = JSON.stringify(currentInputs());
-  }
   try {
-    const result = await request(path, options);
+    let result;
+    if (STATIC_MODE) {
+      result = await runExerciseStatic(exercise, currentInputs(), isSample);
+    } else {
+      const path = (simulation ? simulationEndpoint(exercise.id) : lessonEndpoint(exercise.id)) + "/run";
+      const options = {method: "POST", signal: controller.signal};
+      if (!isSample) {
+        options.headers = {"Content-Type": "application/json"};
+        options.body = JSON.stringify(currentInputs());
+      }
+      result = await request(path, options);
+    }
     if (activeRun === controller) {
       renderResult(result);
       status.textContent = isSample ? "Đã chạy trên dữ liệu mẫu." : "Đã chạy trên dữ liệu hiện tại.";
@@ -1126,15 +1470,15 @@ window.addEventListener("hashchange", () => {
   navigate();
 });
 
-const simulationRequest = request("/api/simulations").catch(error => {
+const simulationRequest = request(STATIC_MODE ? "./api/simulations.json" : "/api/simulations").catch(error => {
   simulationError = error.message;
   return [];
 });
-const vaultRequest = request("/api/vault").catch(error => {
+const vaultRequest = request(STATIC_MODE ? "./api/vault.json" : "/api/vault").catch(error => {
   vaultError = error.message;
   return {counts: null, items: []};
 });
-Promise.all([request("/api/catalog"), simulationRequest, vaultRequest]).then(data => {
+Promise.all([request(STATIC_MODE ? "./api/catalog.json" : "/api/catalog"), simulationRequest, vaultRequest]).then(data => {
   [chapters, simulations, vaultData] = data;
   if (chapters.length) navigate();
 }).catch(error => {

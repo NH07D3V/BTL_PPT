@@ -226,7 +226,7 @@ body[data-threeui-ready] > [data-threeui-role] { visibility: visible !important;
 
   async function mountConstellationField(container, initialProps = {}) {
     if (!container) return null;
-    const response = await fetch("/threeui/sources/interface-lines.html");
+    const response = await fetch("./threeui/sources/interface-lines.html");
     if (!response.ok) {
       throw new Error("Không tải được nguồn ThreeUI interface-lines.html.");
     }

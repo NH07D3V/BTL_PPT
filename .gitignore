@@ -41,5 +41,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
+# Generated static GitHub Pages build
+_site/
+
 # Generated plots / temporary PDFs (bỏ comment nếu muốn commit hình minh họa)
 # *.pdf

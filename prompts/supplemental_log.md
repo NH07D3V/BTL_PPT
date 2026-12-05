@@ -159,3 +159,13 @@ Mục tiêu 4 — Rà soát toàn bộ mã nguồn A–Z về logic và bổ sun
 - **Kiểm thử tự động:** `OPENBLAS_NUM_THREADS=1 .\.venv\Scripts\pytest.exe -q` đạt **142/142 test PASSED** (`0 failed, 0 skipped`, gồm 6 test mới trong `tests/test_app.py` và 5 test hồi quy mới trong `tests/test_audit_logic.py`).
 - **Kiểm chứng trực tiếp trên trình duyệt (`http://127.0.0.1:8765`):** Đã kiểm tra `#chapter/ch5_optimization`, `#lesson/ch5_optimization/04-boat`, `#simulations` và `#vault` (lọc chương `V`, tìm kiếm `cholesky`, mở mã nguồn inline `ch1.det_triangular` trả `HTTP 200` từ `/api/source`, đối chiếu giao diện carbon hòa nền ThreeUI `Interface Lines`), **0 lỗi console và 0 lỗi mạng**.
 
+## Web-02 — Đóng gói tĩnh & Host ứng dụng web lên GitHub Pages (`gh-pages`)
+
+**Mục tiêu & thiết kế kỹ thuật**
+
+- Chuyển toàn bộ tài nguyên frontend (`index.html`, `constellation-field.js`, `library.js`) sang đường dẫn tương đối (`./...`) để chạy đồng nhất cả tại `http://127.0.0.1:8765/` lẫn đường dẫn con GitHub Pages `https://nh07d3v.github.io/BTL_PPT/`.
+- Xây dựng trình xuất tĩnh `app/build_static.py` (`python -m app.build_static --out _site`) xuất đầy đủ `index.html` (chèn `<meta name="mlmath-mode" content="static">`), `.nojekyll`, ThreeUI `Interface Lines`, 40 bài học + 40 kết quả chạy mẫu Python/NumPy/CVXOPT, 4 mô phỏng, 32 mục Kho tàng + toàn bộ đoạn mã nguồn AST (`api/sources.json`), cùng dữ liệu precomputed cho sai phân số (16 bước), vận tải (3 ca), độ phủ Wald (10.000 lượt `seed=2027` + bảng cận 3 kiểu khoảng) và năm phân phối (20.000 mẫu).
+- Bổ sung bộ giải phía trình duyệt trong `library.js` cho chế độ tĩnh (`STATIC_MODE`): chiếu Dykstra + Frank–Wolfe thời gian thực khi kéo thuyền ở `#simulation/boat`, lát cắt chính xác 10.000 lượt cho `#simulation/wald-coverage`, và bộ sinh mẫu + PMF/PDF cho cỡ mẫu tùy chỉnh ở `#simulation/sample-size`.
+- Thêm workflow tự động `.github/workflows/deploy-pages.yml` để mỗi lần push lên `main` tự động build và xuất bản nhánh `gh-pages`, đồng thời bổ sung test đóng gói tĩnh trong `tests/test_app.py`.
+
+

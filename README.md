@@ -1,6 +1,8 @@
 # BTL: Lập trình Phương pháp toán cho Máy học bằng Python với Vibe Coding
 
-> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 4 Mô phỏng, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **142 test** với `pytest`.
+> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 4 Mô phỏng, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **143 test** với `pytest`.
+>
+> **Web Demo trực tuyến (GitHub Pages):** https://nh07d3v.github.io/BTL_PPT/
 
 ## 1. Thông tin thực hiện & Công cụ AI
 - **Nhóm thực hiện:** Nhóm 14, hai thành viên. Xem [hồ sơ nhóm và phần việc](docs/team_contributions.md).
