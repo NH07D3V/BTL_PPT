@@ -1,9 +1,13 @@
 # Nhật ký Prompt (PROMPT_LOG.md)
 
 > **Quy định bắt buộc:** Không có prompt log bị **trừ 30% điểm chương**. Ghi lại ngay sau mỗi phiên làm việc với AI, giữ trung thực cả các lần AI làm sai hoặc gặp ảo giác để dùng cho `chapters/*/prompts.md` và báo cáo `reflection.pdf` (Phần C2).  
-> **Bản nguyên văn không rút gọn của toàn bộ 18 prompt:** xem tại [prompts/raw_prompts_full.md](prompts/raw_prompts_full.md).
+> **Nhật ký đầy đủ gồm 2 giai đoạn:**
+> 1. **Giai đoạn 1 (18 prompt lõi, `Antigravity (Gemini 4)`):** tóm tắt bên dưới và bản nguyên văn tại [prompts/raw_prompts_full.md](prompts/raw_prompts_full.md).
+> 2. **Giai đoạn 2 (9 lượt bổ sung, rà soát toán học/logic A–Z & Web, `ChatGPT (Codex)` + `Antigravity (Gemini 4)`):** xem đầy đủ tại [prompts/supplemental_log.md](prompts/supplemental_log.md) (`Ch3-03`, `Ch4-03`, `Ch5-03`, `Ch6-03`, `Ch6-04`, `Web-01`, `Web-02`, `Web-03`, `Audit-01`), đưa tổng số kiểm thử tự động toàn repo lên **145/145 test PASSED**.
 
 ## 1. Bảng thống kê tổng hợp (phục vụ Phần C2)
+
+### 1.1. Giai đoạn 1 — Xây dựng trọn bộ Phần A, Chương 1–6 & Phần C1 (18 prompt đầu)
 
 | Giai đoạn / Chương | Tổng số prompt | Đúng ngay lần 1 | Lỗi toán học | Lỗi số học / shape / test | Lỗi bịa API / phạm luật | Ghi chú |
 |---|---:|---:|---:|---:|---:|---|
@@ -15,7 +19,21 @@
 | Chương 5 | 2 | 1 | 0 | 1 | 0 | Hoàn tất Ch5: 9/9 core + 4/4 exercises pass (1 lỗi test `BFGS` mặc định `gtol=1e-5` dừng sớm hơn Newton giải tích) |
 | Chương 6 | 2 | 0 | 0 | 1 | 1 | Hoàn tất Ch6: 6/6 core + 5/5 exercises pass (1 lỗi nhầm `solve_linear_gj` trả `dict` ở OLS, 1 lỗi thiếu import ở hàm vẽ) |
 | Phần C1 (Integration) | 1 | 0 | 0 | 1 | 0 | Hoàn tất C1: 3/3 test pass, Breast Cancer `97.08%` vs `sklearn` `97.66%` (phát hiện cấu hình mặc định `n_clusters_per_class=2` làm cả 2 mô hình bị trần 60%) |
-| **Tổng cộng** | **18** | **11** | **0** | **5** | **2** | **Tỷ lệ đúng ngay lần 1: `61.1%` (11/18)** |
+| **Tổng cộng (Giai đoạn 1)** | **18** | **11** | **0** | **5** | **2** | **Tỷ lệ đúng ngay lần 1: `61.1%` (11/18)** |
+
+### 1.2. Giai đoạn 2 — Rà soát toán học, bổ sung kiểm chứng Ch3–Ch6, Ứng dụng Web & Rà soát Rubric A–Z (9 lượt tại [prompts/supplemental_log.md](prompts/supplemental_log.md))
+
+| Mã lượt | Công cụ AI | Trọng tâm & Lỗi thực tế phát hiện / sửa | Kiểm thử đạt sau lượt |
+|---|---|---|---|
+| `Ch3-03` | ChatGPT (Codex) | **Bắt lỗi toán học ký hiệu tiệm cận $o(\delta)$ vs $O(\delta)$** từ lượt cũ bằng phản ví dụ $f(x)=x^3$ tại $x=1$ | 111/111 PASS |
+| `Ch4-03` | ChatGPT (Codex) | Mô phỏng 20,000 mẫu đối chiếu 5 phân phối lý thuyết + `docs/ch4_distribution_comparison.png` | 126/126 PASS |
+| `Ch5-03` | ChatGPT (Codex) | Mở rộng `solve_transportation` (3 ca) + QP CVXOPT (`nearest_point_polytope`), xử lý `OPENBLAS_NUM_THREADS=1` | 110/110 PASS |
+| `Ch6-03` | ChatGPT (Codex) | Kiểm chứng MLE chuẩn 2D ($\Sigma=LL^T$) & Categorical bằng GD Ch5 (đổi `@` sang `mat_mul` sau đọc mã) | 117/117 PASS |
+| `Ch6-04` | ChatGPT (Codex) | Độ phủ khoảng Wald 95% (10,000 lượt, 3 hướng) đối chiếu tổng PMF nhị thức chính xác | 131/131 PASS |
+| `Web-01` | Antigravity (Gemini 4) | Nền ThreeUI `Interface Lines`, Kho tàng 32 thuật toán, `run_web.bat`, `SETUP.md` & **sửa 5 cụm lỗi biên Ch2–Ch6** | 142/142 PASS |
+| `Web-02` | Antigravity (Gemini 4) | Đóng gói tĩnh `app/build_static.py`, bộ giải phía trình duyệt & xuất bản GitHub Pages (`gh-pages`) | 143/143 PASS |
+| `Web-03` | Antigravity (Gemini 4) | Mở rộng 4 → **12 mô phỏng sửa số trực tiếp** đủ 6 chương + giao diện Workbench 2 cột | 144/144 PASS |
+| `Audit-01` | Antigravity (Gemini 4) | Đối chiếu toàn bộ rubric chính thức A–Z, **sửa lỗi CI GitHub Pages** (`git config` trước `git init`), AST test `RULES.md` & đồng bộ PDF | **145/145 PASS** |
 
 ---
 

@@ -1,6 +1,6 @@
 # BTL: Lập trình Phương pháp toán cho Máy học bằng Python với Vibe Coding
 
-> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 12 Mô phỏng sửa số trực tiếp, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **144 test** với `pytest`.
+> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 12 Mô phỏng sửa số trực tiếp, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **145/145 test PASS** (gồm kiểm thử tự động AST tuân thủ `flow/RULES.md`) với `pytest` và CI tự động trên GitHub Actions.
 >
 > **Web Demo trực tuyến (GitHub Pages):** https://nh07d3v.github.io/BTL_PPT/
 
@@ -23,12 +23,12 @@ BTL_PPT/
 ├── prompts/                   # Prompt giai đoạn đầu và nhật ký bổ sung (supplemental_log.md)
 ├── flow/                      # Phần A: flow.mmd, flow.png, RULES.md, templates, checklist, risks, pilot
 ├── src/mlmath/                # Thư viện toán ML tự cài đặt dùng chung (pilot, utils, ch1..ch6)
-├── app/                       # Ứng dụng web: Thư viện 40 bài, 4 Mô phỏng, Kho tàng thuật toán & nền ThreeUI
-├── tests/                     # Unit tests kiểm chứng độc lập cho `mlmath` và `app`
+├── app/                       # Ứng dụng web: Thư viện 40 bài, 12 Mô phỏng, Kho tàng 32 thuật toán & nền ThreeUI
+├── tests/                     # Unit tests kiểm chứng độc lập cho `mlmath`, AST `RULES.md` và `app`
 ├── chapters/                  # Hồ sơ 6 chương: spec.md, src/, tests/, lessons/, prompts.md, analysis.md
 ├── integration/               # Phần C1: Mini-pipeline ML End-to-End nối đủ 6 chương (Breast Cancer 97.08%)
 ├── notebooks/                 # Script vẽ toàn bộ đồ thị Chương 2–6 (`visualizations.py`)
-└── docs/                      # Báo cáo tổng hợp (report_summary.pdf), 8 đồ thị PNG & bảng đóng góp
+└── docs/                      # Báo cáo tổng hợp (report_summary.pdf), 9 đồ thị PNG & bảng đóng góp
 ```
 
 ## 3. Cài đặt môi trường & chạy kiểm thử (1 lệnh)
@@ -61,7 +61,7 @@ pytest
 ## 5. Danh mục sản phẩm nộp
 - **Phần A (20%) — Thiết lập Flow Vibe Coding:** [flow/README.md](flow/README.md) · [flow/flow.mmd](flow/flow.mmd) · [flow/flow.png](flow/flow.png) · [flow/RULES.md](flow/RULES.md) · [flow/prompt_templates.md](flow/prompt_templates.md) · [flow/checklist.md](flow/checklist.md) · [flow/risks.md](flow/risks.md) · [flow/pilot_ch0.md](flow/pilot_ch0.md)
 - **Phần B (60%) — 6 Chương Toán cho ML:** [chapters/](chapters) + lõi [src/mlmath/](src/mlmath) (`ch1`–`ch6`, gồm [chapters/ch4_probability/selfstudy.md](chapters/ch4_probability/selfstudy.md) và đầy đủ 6 bộ đồ thị PNG trong `docs/`)
-- **Phần C (20%) — Tích hợp & Phản tư:** [integration/](integration) (`97.08%` trên Breast Cancer) · [reflection.pdf](reflection.pdf) (4 trang) · [docs/report_summary.pdf](docs/report_summary.pdf) (7 trang) · [PROMPT_LOG.md](PROMPT_LOG.md) · [docs/team_contributions.md](docs/team_contributions.md)
+- **Phần C (20%) — Tích hợp & Phản tư:** [integration/](integration) (`97.08%` trên Breast Cancer) · [reflection.pdf](reflection.pdf) (4 trang) · [docs/report_summary.pdf](docs/report_summary.pdf) (8 trang) · [PROMPT_LOG.md](PROMPT_LOG.md) · [prompts/supplemental_log.md](prompts/supplemental_log.md) · [docs/team_contributions.md](docs/team_contributions.md)
 
 ## 6. Thư viện bài toán, Mô phỏng & Kho tàng thuật toán
 

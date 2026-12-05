@@ -181,5 +181,50 @@ Mục tiêu 4 — Rà soát toàn bộ mã nguồn A–Z về logic và bổ sun
   8. `map-vs-mle` (Ch6): sửa $n, m, \alpha, \beta$, vẽ mật độ tiên nghiệm & hậu nghiệm Beta cùng vạch MLE/MAP và bảng hội tụ theo cỡ mẫu.
 - Bổ sung bộ lọc theo chương trên trang `#simulations`, 2 bộ dựng đồ thị SVG dùng chung (`renderPlanePlot`, `renderCurvePlot`) trong `library.js`, liên kết thẳng từ thẻ **Kho tàng** sang cả 12 mô phỏng và kiểm thử toàn bộ 12 mô phỏng + ca biên trong `tests/test_app.py` (đạt **144/144 test PASSED**).
 
+## Audit-01 — Rà soát toàn bộ BTL đối chiếu Rubric chính thức A–Z, sửa lỗi CI GitHub Pages & đồng bộ báo cáo PDF
+
+**Prompt kỹ thuật tự sinh cho phiên kiểm định tổng thể**
+
+```text
+Vai trò: trợ giảng & kỹ sư kiểm định chất lượng (QA) học phần Phương pháp toán cho Máy học bằng Python với Vibe Coding. Làm việc trong kho mã BTL_PPT (Nhóm 14), tuân thủ nghiêm ngặt flow/RULES.md và đối chiếu từng mục với đề bài & rubric chấm điểm chính thức (Quy định chung mục 2, Phần A 20% A1–A7, Phần B 60% Chương 1–6 + Ch4 Tự học, Phần C 20% C1–C3, Danh mục sản phẩm nộp & Quy định trừ điểm).
+
+Mục tiêu 1 — Chẩn đoán & sửa dứt điểm lỗi workflow GitHub Actions "Deploy Static Web to GitHub Pages":
+- Kiểm tra lịch sử chạy thực tế trên GitHub Actions, xác định bước lỗi và nguyên nhân gốc.
+- Sửa .github/workflows/deploy-pages.yml sao cho vừa chạy kiểm thử tự động toàn repo (OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg pytest -q), vừa build bản tĩnh _site và đẩy sạch lên nhánh gh-pages, đồng thời xác nhận workflow chuyển trạng thái completed / success trên GitHub sau khi push.
+
+Mục tiêu 2 — Rà soát đối chiếu toàn bộ kho mã A–Z với rubric chính thức:
+- Quét AST toàn bộ src/mlmath/*.py, chapters/*/src/*.py và integration/pipeline.py để xác nhận 0 toán tử '@' và 0 thư viện/hàm bị cấm theo flow/RULES.md; khóa vĩnh viễn kiểm tra này thành 1 unit test tự động trong tests/test_audit_logic.py.
+- Rà soát đồng bộ toàn bộ 6 chapters/*/spec.md, prompts.md, analysis.md, flow/README.md, FOLLOW_ME.md, PROMPT_LOG.md, README.md, docs/team_contributions.md, reflection.pdf và docs/report_summary.pdf:
+  + Khắc phục triệt để các vết ký hiệu cũ o(delta) / o(delta^2) còn sót lại sau lượt Ch3-03 (chuyển thành O(delta) / O(delta^2) kèm phản ví dụ f(x)=x^3 vào ch3_matrix_calculus/prompts.md).
+  + Sửa tên hàm lệch trong ch5_optimization/prompts.md và bổ sung liên kết chéo sang các lượt bổ sung Ch3-03, Ch4-03, Ch5-03, Ch6-03, Ch6-04.
+  + Làm rõ trong docs/team_contributions.md hai cột tách bạch "Phân chia khối lượng (50%/50%)" và "Tỷ lệ tham gia theo công thức điểm cá nhân = Điểm nhóm × Tỷ lệ % (100%/100%)" tránh rủi ro bị hiểu nhầm chia đôi điểm.
+  + Xuất lại reflection.pdf (đúng 4 trang A4) và docs/report_summary.pdf (8 trang A4) để khớp 100% với Nhóm 14 (2 thành viên), khai báo đủ 2 công cụ AI (Antigravity Gemini 4 + ChatGPT Codex), hình đồ thị O(delta)/O(delta^2) mới, 5 phân phối, CVXOPT QP, MLE 2D/Wald 10k, Web 12 mô phỏng và 145/145 test PASS.
+- Bổ sung .gitattributes chuẩn hóa dòng LF/CRLF và sửa lỗi đè nhãn vạch đứng (MAP/MLE) lên nhãn trục tung yLabel trong renderCurvePlot của app/static/library.js.
+
+Mục tiêu 3 — Kiểm chứng toàn phần, ghi nhật ký & push xác nhận CI xanh:
+- Chạy node --check trên JS, python -m app.build_static --out _site, OPENBLAS_NUM_THREADS=1 pytest -q đạt 100% PASS, push lên main và kiểm tra GitHub Actions API xác nhận deploy xanh.
+```
+
+**Các vấn đề thực tế phát hiện & cách khắc phục**
+
+1. **Nguyên nhân gốc lỗi deploy GitHub Actions (`.github/workflows/deploy-pages.yml`):**
+   - Các lượt chạy `47513277402` và `47514105905` đều vượt qua `Checkout main`, `Set up Python 3.12`, `Install dependencies`, `Build static site`, nhưng thất bại ngay tại bước `Publish _site to gh-pages branch`.
+   - **Nguyên nhân:** Hai lệnh `git config user.name` và `git config user.email` (không có `--global`) chạy trong kho gốc *trước* `cd _site && git init -b gh-pages`. Do `_site/.git/config` là kho Git mới hoàn toàn nên không có `user.name`/`user.email`, khiến `git commit` thoát lỗi `Author identity unknown`.
+   - **Khắc phục:** Chuyển `git config user.name/email` vào *sau* `git init -b gh-pages` bên trong `_site`, đồng thời chèn thêm bước CI `Run full pytest suite` (`OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg pytest -q`) trước bước build tĩnh.
+2. **Đồng bộ toán học, tài liệu & 2 báo cáo PDF (`reflection.pdf`, `docs/report_summary.pdf`):**
+   - Phát hiện `reflection.pdf` và `docs/report_summary.pdf` cũ (xuất từ 02/12) vẫn ghi "1 thành viên (100%)", thiếu tên Nguyễn Văn Nghĩa Huy (`2251150013`), thiếu khai báo `ChatGPT (Codex)`, vẫn chứa ký hiệu sai `o(δ)`/`o(δ²)` và số liệu cũ `101/101 tests`. Đã xuất lại bản mới khớp 100% toàn kho mã (`reflection.pdf` đúng **4 trang A4**, `docs/report_summary.pdf` **8 trang A4** có kèm đồ thị `O(delta)` mới và biểu đồ 5 phân phối).
+   - Cập nhật `chapters/ch3_matrix_calculus/prompts.md` (sửa `o(δ)` → `O(δ)` và bổ sung lỗi toán học `[Ch3-03]` đáp ứng bắt buộc ≥ 1 lỗi AI/chương), `chapters/ch5_optimization/prompts.md` (sửa tên hàm `is_positive_semidefinite_eig` → `orthogonal_diagonalize`), `chapters/ch4` & `ch6` `prompts.md`, `flow/README.md` (trỏ thẳng `flow.png`), `FOLLOW_ME.md`, `PROMPT_LOG.md`, `README.md` và `docs/reflection_outline.md`.
+   - Làm rõ `docs/team_contributions.md` tách bạch cột phân chia khối lượng (`50% / 50%`) và tỷ lệ tham gia theo công thức chấm điểm (`100% / 100%`).
+3. **Khóa tự động `RULES.md` bằng AST, chuẩn hóa Git & chỉnh đồ thị Web:**
+   - Thêm bài test `test_rules_md_ast_compliance_across_core_and_chapters` trong `tests/test_audit_logic.py` (quét toàn bộ 16 file lõi & bài giải, xác nhận 0 vi phạm).
+   - Thêm `.gitattributes` chuẩn hóa LF/CRLF và chỉnh `renderCurvePlot` trong `app/static/library.js` để tăng khoảng đệm trên (`top=36`), kẹp tọa độ ngang nhãn vạch đứng `vlines` và tự giãn tầng khi 2 vạch (MAP/MLE) tiến sát nhau.
+
+**Kết quả kiểm chứng**
+
+- `node --check app/static/library.js` & `static-solvers.js` & `constellation-field.js`: **PASS**.
+- `OPENBLAS_NUM_THREADS=1 .\.venv\Scripts\pytest.exe -q`: **145/145 test PASSED** (`0 failed, 0 skipped`).
+- `python -m app.build_static --out _site`: đóng gói thành công 40 bài học, 12 mô phỏng, 32 mục Kho tàng.
+- Xác nhận sau push lên `main`: workflow GitHub Actions `Deploy Static Web to GitHub Pages` chạy tự động từ đầu đến cuối (cài đặt → `pytest` → build `_site` → push `gh-pages`) và trang `https://nh07d3v.github.io/BTL_PPT/` cập nhật xanh.
+
 
 

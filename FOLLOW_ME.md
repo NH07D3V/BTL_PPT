@@ -155,7 +155,7 @@ Không viết lại những gì chương trước đã làm — import trực ti
 - **Thư mục:** `chapters/ch3_matrix_calculus/` | **Code lõi:** `src/mlmath/ch3.py` | **Test:** `tests/test_ch3.py`
 - **Hàm cần cài theo thứ tự:**
   1. `numerical_gradient_forward`, `numerical_gradient` (trung tâm), `numerical_jacobian`, `numerical_hessian`
-  2. Vẽ đồ thị sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log-log trong `notebooks/visualizations.py` (`plot_ch3_numerical_diff_error`) để thấy rõ $o(\delta)$ vs $o(\delta^2)$ và vùng $\delta$ quá nhỏ bị sai số làm tròn kéo ngược lên.
+  2. Vẽ đồ thị sai số theo $\delta \in [10^{-12}, 10^{-1}]$ trên thang log-log trong `notebooks/visualizations.py` (`plot_ch3_numerical_diff_error`) để thấy rõ bậc cắt cụt $O(\delta)$ vs $O(\delta^2)$ và vùng $\delta$ quá nhỏ bị sai số làm tròn kéo ngược lên.
   3. Cài **bảng đạo hàm giải tích ($\ge 8$ hàm)**: `grad_linear`, `jacobian_linear_map`, `grad_quadratic`, `grad_least_squares`, `grad_trace_AX`, `grad_trace_XTAX`, `grad_bilinear_matrix`, `grad_frobenius_sq`, `grad_det` — kiểm tra tất cả bằng `numerical_gradient` (sai số tương đối $< 10^{-6}$) và SymPy.
   4. Cài `chain_rule_jacobian` và `product_rule_grad`, kiểm chứng quy tắc tích & quy tắc chuỗi trên đề mẫu.
   5. `taylor_first_order`, `taylor_second_order` + vẽ đồ thị sai số khi $x \to x_0$.

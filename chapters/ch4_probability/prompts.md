@@ -11,3 +11,6 @@
 - **Lỗi thực tế gặp phải:** Khi chạy `pytest` ở lần đầu, `test_self_posed_basic_bayes_monte_carlo` bị **FAIL** (`AssertionError: assert 0.011007 < 0.01`) dù công thức Bayes đúng tuyệt đối.
 - **Nguyên nhân gốc (Bước 7):** Trong bài bệnh hiếm (`prior = 0.01`), xác suất xuất hiện ca dương tính chỉ là $P(+) \approx 4.91\%$. Vì vậy trong $N = 100\,000$ mẫu chỉ lọc được khoảng $4\,910$ ca dương tính để ước lượng $P(\text{bệnh} \mid +) \approx 0.1935$, khiến sai số chuẩn của mô phỏng vẫn vào cỡ `0.0056` (dao động $2\sigma$ đạt `0.011`).
 - **Cách sửa & Kết quả:** Mở rộng mô phỏng lên $N = 500\,000$ (khoảng $24\,550$ ca dương tính) làm sai số giảm xuống **`9.38e-04`**, test pass **4/4**.
+
+## Prompt bổ sung (`[Ch4-03]` — Đối chiếu 20,000 mẫu với 5 phân phối lý thuyết)
+- Bổ sung `simulate_distribution_samples(size=20_000, seed=42)` và biểu đồ 5 phân phối `docs/ch4_distribution_comparison.png` đối chiếu tần suất/histogram với PMF/PDF tự cài (đạt **18/18 test Chương 4**; xem nguyên văn tại [prompts/supplemental_log.md](../../prompts/supplemental_log.md)).

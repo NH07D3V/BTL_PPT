@@ -1132,13 +1132,13 @@ function renderPlanePlot(model) {
 
 function renderCurvePlot(model) {
   const figure = make("figure", undefined, "chart lesson-chart");
-  const {svg, mark} = makePlot("0 0 460 270", "study-plot", model.title || "Biểu đồ hàm số");
+  const {svg, mark} = makePlot("0 0 460 282", "study-plot", model.title || "Biểu đồ hàm số");
   const [xmin, xmax] = model.xRange;
   const [ymin, ymax] = model.yRange;
   const left = 54;
   const right = 432;
-  const top = 22;
-  const bottom = 222;
+  const top = 36;
+  const bottom = 234;
   const x = v => left + ((v - xmin) / (xmax - xmin || 1)) * (right - left);
   const y = v => bottom - ((v - ymin) / (ymax - ymin || 1)) * (bottom - top);
   const axisFmt = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 2});
@@ -1154,15 +1154,21 @@ function renderCurvePlot(model) {
   mark("line", {x1: left, x2: right, y1: bottom, y2: bottom, class: "plot-axis"});
   mark("line", {x1: left, x2: left, y1: top, y2: bottom, class: "plot-axis"});
   if (ymin < 0 && ymax > 0) mark("line", {x1: left, x2: right, y1: y(0), y2: y(0), class: "plot-grid"});
-  mark("text", {x: right, y: 256, "text-anchor": "end"}, model.xLabel || "x");
-  mark("text", {x: left, y: 14}, model.yLabel || "y");
+  mark("text", {x: right, y: 268, "text-anchor": "end"}, model.xLabel || "x");
+  mark("text", {x: left, y: 12}, model.yLabel || "y");
 
+  const placedLabels = [];
   for (const vl of model.vlines || []) {
     if (vl.x < xmin || vl.x > xmax) continue;
     const cls = vl.style === "ref" ? "plot-reference" : vl.style === "first" ? "curve-vline-first" : "plot-selected";
-    mark("line", {x1: x(vl.x), x2: x(vl.x), y1: top, y2: bottom, class: cls});
+    const vx = x(vl.x);
+    mark("line", {x1: vx, x2: vx, y1: top, y2: bottom, class: cls});
     if (vl.label) {
-      mark("text", {x: x(vl.x), y: top - 5, "text-anchor": "middle", class: "plot-label"}, vl.label);
+      const lx = Math.max(left + 34, Math.min(right - 34, vx));
+      const collides = placedLabels.some(prev => Math.abs(prev - lx) < 68);
+      const ly = collides ? top - 16 : top - 5;
+      placedLabels.push(lx);
+      mark("text", {x: lx, y: ly, "text-anchor": "middle", class: "plot-label"}, vl.label);
     }
   }
   const legendEntries = [];

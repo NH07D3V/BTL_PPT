@@ -6,7 +6,7 @@
 - **Mục tiêu:** Sinh module `src/mlmath/ch5.py` tái sử dụng Ch1–Ch3 và kiểm chứng bằng `tests/test_ch5.py`.
 - **Prompt:**
   > "Vai trò: trợ giảng lập trình toán cho ML. Tuân thủ `@flow/RULES.md` và `@chapters/ch5_optimization/spec.md`. Cài đặt `check_convexity_sampling`, `check_convexity_hessian` (tái sử dụng `mlmath.ch3` & `mlmath.ch2`), `solve_lp`, `verify_lp_constraints`, `gradient_descent` (constant/decay/backtracking/momentum + bắt phân kỳ), `newton_method` (`solve_linear_gj`), `lagrange_quadratic_equality` (KKT) và `nearest_point_polytope` (Projected GD Dykstra & Frank–Wolfe)."
-- **Kết quả AI (tóm tắt):** Sinh đủ 8 hàm trong `src/mlmath/ch5.py`; `check_convexity_hessian` dùng `numerical_hessian` kết hợp `is_positive_semidefinite_eig`/`sylvester`; `gradient_descent` có chặn overflow `1e12`; `nearest_point_polytope` giải cả Dykstra half-space projection lẫn Frank–Wolfe bằng `solve_lp`.
+- **Kết quả AI (tóm tắt):** Sinh đủ 8 hàm trong `src/mlmath/ch5.py`; `check_convexity_hessian` dùng `numerical_hessian` kết hợp `orthogonal_diagonalize` (kiểm tra $\lambda_{\min} \ge -\text{tol}$) / `is_positive_definite_sylvester`; `gradient_descent` có chặn overflow `1e12`; `nearest_point_polytope` giải cả Dykstra half-space projection lẫn Frank–Wolfe bằng `solve_lp`.
 - **Tự giải thích (Gate 2):** Với QP có ràng buộc đẳng thức $A x = b$, hệ KKT tuyến tính $\begin{pmatrix} Q & A^T \\ A & 0 \end{pmatrix} \begin{pmatrix} x \\ \nu \end{pmatrix} = \begin{pmatrix} -c \\ b \end{pmatrix}$ được giải trực tiếp bằng `mlmath.ch1.solve_linear_gj`; còn với đa diện lồi $Gx \le h$, thuật toán chiếu xen kẽ Dykstra giữ vector hiệu chỉnh $p_i$ để hội tụ về đúng phép chiếu Euclid duy nhất.
 - **Kiểm chứng (Gate 3):** Chạy `.\.venv\Scripts\pytest.exe tests/test_ch5.py -v` → **9/9 test PASSED** (đối chiếu `scipy.optimize.minimize` SLSQP & BFGS, 6 hàm lồi/không lồi, LP và phân kỳ khi `lr` lớn) → **ĐẠT**.
 
@@ -19,3 +19,6 @@
 - **Prompt sửa lỗi:**
   > "Siết điều kiện hội tụ oracle `BFGS` trong `test_ch5_exercises.py` xuống `options={'gtol': 1e-10}` để khớp chuẩn hội tụ của Newton, đồng thời bổ sung đường `GD decay` vào `plot_ch5_gd_contours` để khớp bảng thực nghiệm trong `analysis.md`."
 - **Kết quả cuối & Bài học:** Sau khi chỉnh, sai khác giữa `newton_method` và `BFGS` giảm xuống còn **`1.46e-08`**, **4/4 test PASSED**. Bài học: khi dùng thư viện ngoài làm oracle, phải kiểm tra cả tiêu chuẩn dừng mặc định (`gtol`/`ftol`) của thư viện để tránh đánh giá oan thuật toán hội tụ chặt hơn.
+
+## Prompt bổ sung (`[Ch5-03]` — Vận tải 3 ca & QP CVXOPT Thuyền–Đảo)
+- Mở rộng `solve_transportation` (cân bằng, dư cung, thiếu cung) và bổ sung bộ giải QP `cvxopt` trong `nearest_point_polytope`, đối chiếu song song 3 phương pháp (`cvxopt`, Dykstra, Frank–Wolfe) trên đảo `[0, 4] × [0, 3]` đạt **22/22 test Chương 5** (xem chi tiết tại [prompts/supplemental_log.md](../../prompts/supplemental_log.md)).

@@ -157,3 +157,53 @@ def test_ch6_ci_variance_zero_and_scalar_validation():
         map_beta_bernoulli(5, 10, alpha=float("nan"), beta=1.0)
     with pytest.raises(ValueError):
         GaussianGenerativeClassifier(reg_param=float("inf"))
+
+
+def test_rules_md_ast_compliance_across_core_and_chapters():
+    """Kiểm chứng tự động flow/RULES.md: không dùng @ hay thư viện/hàm bị cấm trong mã tự cài."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    targets = (
+        sorted((root / "src" / "mlmath").glob("*.py"))
+        + sorted((root / "chapters").glob("*/src/*.py"))
+        + [root / "integration" / "pipeline.py"]
+    )
+    assert len(targets) >= 15
+
+    forbidden_attrs = {
+        "dot", "matmul", "einsum", "solve", "inv", "det", "eig", "eigh",
+        "cholesky", "qr", "svd", "matrix_rank", "matrix_power", "norm",
+        "var", "cov", "polyfit", "minimize", "lstsq",
+    }
+    forbidden_roots = {"sklearn", "torch", "jax"}
+
+    violations: list[str] = []
+    for path in targets:
+        rel = path.relative_to(root).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        is_ch1_ex = rel == "chapters/ch1_linear_algebra/src/exercises.py"
+        for node in ast.walk(tree):
+            if isinstance(node, ast.MatMult):
+                violations.append(f"{rel}:{node.lineno} dùng toán tử cấm '@'")
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    pkg = alias.name.split(".")[0]
+                    if pkg in forbidden_roots or (pkg == "sympy" and not is_ch1_ex):
+                        violations.append(f"{rel}:{node.lineno} import cấm '{alias.name}'")
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                pkg = node.module.split(".")[0]
+                if (
+                    pkg in forbidden_roots
+                    or node.module.startswith("scipy.stats")
+                    or (pkg == "sympy" and not is_ch1_ex)
+                ):
+                    violations.append(f"{rel}:{node.lineno} from-import cấm '{node.module}'")
+            elif isinstance(node, ast.Attribute) and node.attr in forbidden_attrs:
+                # Cho phép SymPy symbolic det()/sp.solve() trong Đề mẫu 3 Chương 1 (tham số m)
+                if is_ch1_ex and node.attr in {"det", "solve"}:
+                    continue
+                violations.append(f"{rel}:{node.lineno} gọi thuộc tính cấm '.{node.attr}'")
+
+    assert not violations, "Phát hiện vi phạm flow/RULES.md:\n" + "\n".join(violations)

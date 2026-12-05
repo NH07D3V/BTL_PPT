@@ -1,7 +1,7 @@
 # Phần A1: Quy trình Vibe Coding có kiểm soát
 
 ## 1. Sơ đồ Flow
-Xem sơ đồ trực quan tại [flow.mmd](flow.mmd) (nhóm có thể mở Mermaid Preview để xuất thêm ảnh `flow.png` chèn vào báo cáo PDF).
+Xem sơ đồ trực quan tại [flow.mmd](flow.mmd) và bản ảnh đã xuất tại [flow.png](flow.png).
 
 > **Vòng lặp rút gọn:** `Đặc tả → Oracle → Prompt → Sinh mã → Hiểu mã → Kiểm chứng → (lỗi ⇒ Gỡ lỗi ⇒ quay lại Prompt) → Hoàn thiện → Phản tư`.
 
