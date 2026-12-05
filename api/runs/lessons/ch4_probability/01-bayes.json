@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Xác suất sản phẩm bị lỗi (%)","value":3.1},{"label":"Phân xưởng có xác suất hậu nghiệm cao nhất","value":3}],"tables":[{"title":"Phân xưởng xuất xứ khi biết sản phẩm lỗi","columns":["Phân xưởng","Xác suất (%)"],"rows":[[1,25.806451612903224],[2,33.87096774193548],[3,40.322580645161295]]}],"inputs":{}}

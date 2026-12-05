@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Tọa độ theo S","value":[2.0,-1.0,3.0]},{"label":"Tọa độ theo B","value":[1.0,2.0,0.0]}],"tables":[{"title":"Ma trận B⁻¹S","columns":["Cột 1","Cột 2","Cột 3"],"rows":[[0.5,0.0,0.0],[-0.5,0.0,1.0],[0.5,1.0,-0.0]]}],"inputs":{}}

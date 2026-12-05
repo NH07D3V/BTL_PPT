@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Dự án ít rủi ro hơn","value":"A"}],"tables":[{"title":"Lợi suất và rủi ro","columns":["Dự án","Kỳ vọng (%)","Phương sai (điểm %²)","Độ lệch chuẩn (điểm %)","Xác suất lỗ (%)"],"rows":[["A",8.0,14.4,3.794733192202055,0.0],["B",8.0,162.0,12.727922061357855,25.0]]}],"inputs":{}}

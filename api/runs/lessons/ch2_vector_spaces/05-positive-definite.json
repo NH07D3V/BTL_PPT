@@ -1,0 +1,1 @@
+{"metrics":[{"label":"A xác định dương","value":true},{"label":"B xác định dương","value":false},{"label":"C xác định dương","value":true}],"tables":[{"title":"Nhân tử Cholesky L của C","columns":["Cột 1","Cột 2","Cột 3"],"rows":[[2.0,0.0,0.0],[1.0,3.0,0.0],[-1.0,1.0,2.0]]}],"inputs":{}}

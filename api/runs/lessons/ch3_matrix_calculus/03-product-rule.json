@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Chênh lệch tuyệt đối lớn nhất","value":2.1094148650036004e-10}],"tables":[{"title":"Gradient của fᵀg","columns":["Cách tính","Thành phần 1","Thành phần 2"],"rows":[["Quy tắc tích",6.0000000000060005,1.5764037409484304],["Sai phân trực tiếp",6.000000000216942,1.5764037410104235]]}],"inputs":{}}

@@ -1,0 +1,1 @@
+{"tables":[{"title":"Hội tụ trên cùng dữ liệu","columns":["Phương pháp","Loss cuối","Số vòng"],"rows":[["Gradient Descent",0.5365783338941841,99],["Newton",0.5365783338941541,4]]}],"inputs":{}}

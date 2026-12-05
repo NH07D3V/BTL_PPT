@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Giá trị m làm A suy biến","value":[-2.0,1.0]}],"tables":[{"title":"Kiểm tra định thức","columns":["Điều kiện","det(A)"],"rows":[["m=1",0.0],["m=-2",0.0],["m=0",-2.0],["m=2",-4.0]]}],"inputs":{}}

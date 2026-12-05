@@ -1,0 +1,1 @@
+{"metrics":[{"label":"Độ chính xác huấn luyện (%)","value":99.44444444444444},{"label":"Độ chính xác kiểm tra (%)","value":98.33333333333333},{"label":"Số mẫu kiểm tra","value":60}],"tables":[{"title":"Ma trận nhầm lẫn trên tập kiểm tra","columns":["Nhãn thật","Dự đoán 0","Dự đoán 1","Dự đoán 2"],"rows":[[0,19,0,1],[1,0,20,0],[2,0,0,20]]}],"inputs":{}}
