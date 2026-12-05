@@ -34,7 +34,7 @@ def test_catalog_simulations_and_vault_integrity():
 
     simulations = load_simulations()
     sim_ids = {entry["id"] for entry in simulations}
-    assert len(sim_ids) == 4
+    assert len(sim_ids) == 12
 
     vault = load_vault()
     items = vault["items"]
@@ -158,9 +158,10 @@ def test_build_static_site_outputs_complete_bundle(tmp_path):
     out = tmp_path / "site"
     stats = build_static_site(out)
     assert stats["lessons"] == 40
-    assert stats["simulations"] == 4
+    assert stats["simulations"] == 12
     assert stats["vault_items"] == 32
     assert stats["sources"] >= 50
+    assert (out / "static-solvers.js").is_file()
 
     index_html = (out / "index.html").read_text(encoding="utf-8")
     assert '<meta name="mlmath-mode" content="static">' in index_html
@@ -175,3 +176,29 @@ def test_build_static_site_outputs_complete_bundle(tmp_path):
     assert (out / "api" / "runs" / "wald-coverage-data.json").is_file()
     assert (out / "api" / "runs" / "distributions-20000.json").is_file()
     assert (out / "api" / "runs" / "lessons" / "ch5_optimization" / "04-boat.json").is_file()
+
+
+def test_all_12_interactive_simulations_and_edge_edits():
+    # Chạy toàn bộ 12 mô phỏng ở giá trị mặc định và các ca sửa số biên (suy biến, phân kỳ, song song...)
+    for sim in load_simulations():
+        manifest, _ = find_simulation(sim["id"])
+        defaults = read_run_inputs(manifest.get("inputs", []), {})
+        res = RUNNERS[manifest["runner"]](**defaults)
+        json.dumps(res, ensure_ascii=False, allow_nan=False)
+
+    edge_cases = [
+        ("sim_matrix_param", {"m": 1.0, "scale": 2.0}),
+        ("sim_matrix_param", {"m": -2.0, "scale": 1.0}),
+        ("sim_linear_system_2x2", {"a11": 2, "a12": 1, "b1": 5, "a21": 4, "a22": 2, "b2": 7}),
+        ("sim_linear_system_2x2", {"a11": 2, "a12": 1, "b1": 5, "a21": 4, "a22": 2, "b2": 10}),
+        ("sim_norm_balls", {"p": 1.0, "x1": 0.5, "x2": 0.5}),
+        ("sim_norm_balls", {"p": 20.0, "x1": -2.0, "x2": 3.0}),
+        ("sim_eigen_2x2", {"a": 4.0, "b": 4.0, "c": 3.0, "power": 3}),
+        ("sim_taylor_approx", {"fn": "log", "x0": -1.0, "dx": 1.5}),
+        ("sim_bayes_diagnostic", {"prevalence": 20.0, "sensitivity": 99.0, "specificity": 99.5}),
+        ("sim_gd_contour", {"lr": 0.5, "momentum": 0.9, "kappa": 15.0, "x1": -3.0, "x2": 3.0}),
+        ("sim_map_vs_mle", {"n": 20, "successes": 50, "alpha": 1.0, "beta": 1.0}),
+    ]
+    for name, kwargs in edge_cases:
+        res = RUNNERS[name](**kwargs)
+        json.dumps(res, ensure_ascii=False, allow_nan=False)

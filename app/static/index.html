@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./threeui/threeui.css">
   <link rel="stylesheet" href="./library.css">
   <script src="./threeui/constellation-field.js" defer></script>
+  <script src="./static-solvers.js" defer></script>
   <script src="./library.js" defer></script>
 </head>
 <body>
@@ -46,11 +47,13 @@
 
       <section id="simulation-catalog" hidden>
         <header class="page-heading opener">
-          <p class="breadcrumb">Phòng thí nghiệm</p>
+          <p class="breadcrumb">Phòng thí nghiệm tương tác · Sửa số trực tiếp</p>
           <h1 id="simulation-heading" tabindex="-1">Mô phỏng</h1>
-          <p class="subtitle deck">Đổi tham số, kéo điểm trên hình và xem thuật toán trả lời ngay. Mỗi mô phỏng gắn với một bài trong giáo trình.</p>
+          <p class="subtitle deck">Đổi tham số, sửa ma trận, kéo điểm trên hình và xem thuật toán trả lời ngay trên đủ 6 chương giáo trình. Mỗi mô phỏng gắn trực tiếp với mã nguồn `mlmath`.</p>
+          <p id="simulation-meta" class="chapter-meta"></p>
           <p id="simulation-status" class="subtitle" role="status"></p>
         </header>
+        <div id="simulation-filters" class="vault-filters sim-filters" role="group" aria-label="Lọc mô phỏng theo chương"></div>
         <div id="simulation-list" class="simulation-list"></div>
       </section>
 

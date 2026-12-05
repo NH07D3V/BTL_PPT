@@ -45,6 +45,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch1.py", "symbol": "det_triangular", "label": "ch1.det_triangular"},
         ],
         "lesson": "ch1_linear_algebra/07-determinant-benchmark",
+        "simulation": "matrix-param",
         "tags": ["định thức", "determinant", "laplace", "tam giác", "partial pivoting", "benchmark", "det"],
     },
     {
@@ -107,6 +108,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch1.py", "symbol": "solve_linear_gj", "label": "ch1.solve_linear_gj"},
         ],
         "lesson": "ch1_linear_algebra/05-linear-systems",
+        "simulation": "linear-system-2x2",
         "tags": ["hệ phương trình", "kronecker-capelli", "vô nghiệm", "vô số nghiệm", "duy nhất", "solve"],
     },
 
@@ -132,6 +134,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch2.py", "symbol": "frobenius_norm", "label": "ch2.frobenius_norm"},
         ],
         "lesson": "ch2_vector_spaces/01-gram-schmidt",
+        "simulation": "norm-balls",
         "tags": ["chuẩn", "norm", "euclid", "frobenius", "tích vô hướng", "inner product", "overflow"],
     },
     {
@@ -236,6 +239,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch2.py", "symbol": "cholesky_decomp", "label": "ch2.cholesky_decomp"},
         ],
         "lesson": "ch2_vector_spaces/05-positive-definite",
+        "simulation": "eigen-2x2",
         "tags": ["sylvester", "cholesky", "xác định dương", "positive definite", "tam giác dưới"],
     },
 
@@ -326,6 +330,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch3.py", "symbol": "taylor_second_order", "label": "ch3.taylor_second_order"},
         ],
         "lesson": "ch3_matrix_calculus/01-gradient-hessian",
+        "simulation": "taylor-approx",
         "tags": ["taylor", "xấp xỉ", "bậc 1", "bậc 2", "hessian", "local approximation"],
     },
     {
@@ -391,6 +396,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch4.py", "symbol": "bayes_posterior", "label": "ch4.bayes_posterior"},
         ],
         "lesson": "ch4_probability/01-bayes",
+        "simulation": "bayes-diagnostic",
         "tags": ["bayes", "hậu nghiệm", "tiên nghiệm", "xác suất đầy đủ", "posterior", "prior", "likelihood"],
     },
     {
@@ -526,6 +532,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch5.py", "symbol": "gradient_descent", "label": "ch5.gradient_descent"},
         ],
         "lesson": "ch5_optimization/06-logistic",
+        "simulation": "gd-contour",
         "tags": ["gradient descent", "gd", "armijo", "backtracking", "momentum", "line search", "learning rate"],
     },
     {
@@ -664,6 +671,7 @@ VAULT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"file": "src/mlmath/ch6.py", "symbol": "map_beta_bernoulli", "label": "ch6.map_beta_bernoulli"},
         ],
         "lesson": "ch6_estimation/02-mle",
+        "simulation": "map-vs-mle",
         "tags": ["mle", "map", "beta-bernoulli", "log-likelihood", "nll", "rmse", "hợp lý cực đại"],
     },
     {

@@ -1,6 +1,6 @@
 # BTL: Lập trình Phương pháp toán cho Máy học bằng Python với Vibe Coding
 
-> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 4 Mô phỏng, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **143 test** với `pytest`.
+> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 12 Mô phỏng sửa số trực tiếp, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **144 test** với `pytest`.
 >
 > **Web Demo trực tuyến (GitHub Pages):** https://nh07d3v.github.io/BTL_PPT/
 
@@ -77,7 +77,7 @@ Nếu đã cài package bằng `python -m pip install -e .`, chỉ cần lệnh 
 
 Mở [Thư viện bài toán](http://127.0.0.1:8765). Ứng dụng gồm 3 khu vực chính trên nền động ThreeUI `Interface Lines`:
 - **Mục lục**: 40 bài toán trên 6 chương (đề mẫu, bài tự đặt, thực nghiệm), có đề, lời giải, mã nguồn AST và chạy trực tiếp. Ba bài Thuyền đến đảo, Vận tải và Mô phỏng năm phân phối cho đổi đầu vào hoặc nạp lại mẫu. Chế độ trình chiếu giữ tham số và kết quả đang xem.
-- **Mô phỏng (`#simulations`)**: 4 màn thí nghiệm trực quan cho thuyền, sai phân, độ phủ Wald và cỡ mẫu.
+- **Mô phỏng (`#simulations`)**: **12 màn thí nghiệm sửa số trực tiếp** phủ đều cả 6 chương (2 mô phỏng/chương): Ma trận theo tham số $m$, Hệ tuyến tính $2\times 2$ & giao điểm, Chuẩn $\ell_p$ & hình cầu đơn vị, Chéo hóa trực giao & Cholesky $2\times 2$, Bước sai phân log–log, Xấp xỉ Taylor $T_1/T_2$, Năm phân phối theo cỡ mẫu, Nghịch lý xét nghiệm y tế Bayes, Kéo thả thuyền đến đảo, Quỹ đạo GD/Momentum/Armijo & Newton, Độ phủ khoảng Wald 10.000 lượt, và Hội tụ MAP Beta–Bernoulli về MLE.
 - **Kho tàng (`#vault`)**: tra cứu 32 thuật toán, công thức toán học và định lý nền tảng của toàn bộ thư viện `mlmath` (Ch1–Ch6 + Pipeline C1) với tìm kiếm tức thì, lọc theo chương/loại và xem mã nguồn Python trực tiếp từng hàm.
 
 ### Sửa hoặc thêm bài

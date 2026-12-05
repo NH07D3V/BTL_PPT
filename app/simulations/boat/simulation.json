@@ -2,7 +2,7 @@
   "title": "Điểm gần nhất trên đảo",
   "summary": "Kéo thuyền để quan sát hình chiếu lên đảo hình chữ nhật.",
   "chapter": 5,
-  "order": 1,
+  "order": 9,
   "runner": "boat_simulation",
   "interaction": "drag-boat",
   "question": "Đưa thuyền từ ngoài khơi vào trong đảo. Điểm gần nhất và khoảng cách đổi ra sao?",

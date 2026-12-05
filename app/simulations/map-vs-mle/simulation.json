@@ -1,0 +1,37 @@
+{
+  "title": "Hội tụ MAP Beta–Bernoulli về MLE",
+  "summary": "Sửa số phép thử n, số thành công m và tiên nghiệm Beta(α; β) để quan sát phân phối hậu nghiệm kéo đỉnh MAP về MLE.",
+  "chapter": 6,
+  "order": 12,
+  "runner": "sim_map_vs_mle",
+  "inputs": [
+    {"id": "n", "label": "Số phép thử n", "type": "integer", "default": 20, "min": 1, "max": 2000},
+    {"id": "successes", "label": "Số thành công m", "type": "integer", "default": 15, "min": 0, "max": 2000},
+    {"id": "alpha", "label": "Tiên nghiệm α", "type": "number", "default": 2, "min": 1, "max": 50},
+    {"id": "beta", "label": "Tiên nghiệm β", "type": "number", "default": 8, "min": 1, "max": 50}
+  ],
+  "question": "Tiên nghiệm lệch mạnh Beta(2; 8) kéo ước lượng MAP xa MLE bao nhiêu khi n nhỏ, và chuyện gì xảy ra khi n tăng lên hàng trăm?",
+  "observation": "Thử đặt α = 1, β = 1 để thấy MAP trùng khớp MLE; hoặc giữ tỷ lệ 75% rồi tăng (n=20, m=15) lên (n=400, m=300).",
+  "source": "map",
+  "related": "ch6_estimation/04-map-bernoulli",
+  "sources": [
+    {
+      "id": "map",
+      "label": "Ước lượng MAP Beta–Bernoulli",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "map_beta_bernoulli"
+    },
+    {
+      "id": "mle",
+      "label": "Ước lượng MLE nhị thức",
+      "file": "src/mlmath/ch6.py",
+      "symbol": "mle_binomial"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_map_vs_mle"
+    }
+  ]
+}

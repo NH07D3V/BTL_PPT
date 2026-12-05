@@ -1,0 +1,55 @@
+{
+  "title": "Ma trận theo tham số m",
+  "summary": "Sửa m và hệ số nhân để xem định thức, hạng, RREF và nghịch đảo A⁻¹(m) đổi trực tiếp.",
+  "chapter": 1,
+  "order": 1,
+  "runner": "sim_matrix_param",
+  "inputs": [
+    {
+      "id": "m",
+      "label": "Tham số m",
+      "type": "number",
+      "default": 0,
+      "min": -10,
+      "max": 10
+    },
+    {
+      "id": "scale",
+      "label": "Hệ số nhân s",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5
+    }
+  ],
+  "question": "Tại giá trị m nào ma trận A(m) mất khả nghịch, và khi đó dạng RREF cho thấy điều gì?",
+  "observation": "Thử nhập m = 1 hoặc m = -2 để thấy det(A) lập tức về 0 và bảng chuyển sang dạng bậc thang rút gọn RREF; thử m = 0 hoặc m = 2 để xem A⁻¹(m).",
+  "source": "det",
+  "related": "ch1_linear_algebra/03-parameter-matrix",
+  "sources": [
+    {
+      "id": "det",
+      "label": "Định thức bằng khử tam giác",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "det_triangular"
+    },
+    {
+      "id": "inv",
+      "label": "Nghịch đảo Gauss–Jordan",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "inverse_gj"
+    },
+    {
+      "id": "rref",
+      "label": "Dạng bậc thang rút gọn RREF",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "rref"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_matrix_param"
+    }
+  ]
+}

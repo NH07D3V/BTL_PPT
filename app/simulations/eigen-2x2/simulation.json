@@ -1,0 +1,43 @@
+{
+  "title": "Chéo hóa trực giao & Cholesky 2×2",
+  "summary": "Sửa các phần tử ma trận đối xứng [[a, b], [b, c]] và số mũ k để xem trị riêng, elip biến dạng, Cholesky và Aᵏ.",
+  "chapter": 2,
+  "order": 4,
+  "runner": "sim_eigen_2x2",
+  "inputs": [
+    {"id": "a", "label": "Phần tử a₁₁", "type": "number", "default": 4, "min": -10, "max": 10},
+    {"id": "b", "label": "Phần tử đối xứng a₁₂", "type": "number", "default": 2, "min": -10, "max": 10},
+    {"id": "c", "label": "Phần tử a₂₂", "type": "number", "default": 3, "min": -10, "max": 10},
+    {"id": "power", "label": "Số mũ k cho Aᵏ", "type": "integer", "default": 4, "min": 1, "max": 8}
+  ],
+  "question": "Khi phần tử ngoài đường chéo b tăng vượt √(ac), ma trận có còn xác định dương và khai triển Cholesky được không?",
+  "observation": "Thử tăng a₁₂ từ 2 lên 4 (với a₁₁ = 4, a₂₂ = 3): một trị riêng đổi dấu âm, tiêu chuẩn Sylvester chuyển Không và bảng Cholesky tự ẩn.",
+  "source": "jacobi",
+  "related": "ch2_vector_spaces/05-positive-definite",
+  "sources": [
+    {
+      "id": "jacobi",
+      "label": "Chéo hóa trực giao Jacobi",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "orthogonal_diagonalize"
+    },
+    {
+      "id": "cholesky",
+      "label": "Phân rã Cholesky",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "cholesky_decomp"
+    },
+    {
+      "id": "sylvester",
+      "label": "Tiêu chuẩn Sylvester",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "is_positive_definite_sylvester"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_eigen_2x2"
+    }
+  ]
+}

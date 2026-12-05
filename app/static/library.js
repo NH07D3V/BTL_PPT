@@ -14,6 +14,8 @@ const repository = "https://github.com/NH07D3V/BTL_PPT/blob/main/";
 let chapters = [];
 let simulations = [];
 let simulationError = "";
+let simChapterFilter = "all";
+const simChapterOptions = [["all", "Tất cả"], ["1", "I"], ["2", "II"], ["3", "III"], ["4", "IV"], ["5", "V"], ["6", "VI"]];
 let vaultData = {counts: null, items: []};
 let vaultError = "";
 const vaultState = {query: "", chapter: "all", kind: "all"};
@@ -170,6 +172,25 @@ function renderCatalog(chapter) {
   renderChapters(chapter.id);
 }
 
+function renderSimulationCards() {
+  const visible = simChapterFilter === "all"
+    ? simulations
+    : simulations.filter(entry => String(entry.chapter) === simChapterFilter);
+  byId("simulation-list").replaceChildren(...visible.map((entry, index) => {
+    const link = make("a", undefined, "simulation-card");
+    link.href = simulationRoute(entry.id);
+    const meta = make("span", undefined, "figure-meta");
+    const num = String(entry.order || (index + 1)).padStart(2, "0");
+    meta.append(
+      make("span", num + " · Chương " + roman(entry.chapter), "figure-number"),
+      make("span", "↗", "figure-arrow"));
+    const text = make("span", undefined, "figure-text");
+    text.append(make("strong", entry.title), make("span", entry.summary, "subtitle"));
+    link.append(meta, text);
+    return link;
+  }));
+}
+
 function renderSimulationCatalog() {
   clearRun();
   lesson = null;
@@ -183,18 +204,23 @@ function renderSimulationCatalog() {
   byId("vault").hidden = true;
   byId("simulation-catalog").hidden = false;
   byId("simulation-status").textContent = simulationError;
-  byId("simulation-list").replaceChildren(...simulations.map((entry, index) => {
-    const link = make("a", undefined, "simulation-card");
-    link.href = simulationRoute(entry.id);
-    const meta = make("span", undefined, "figure-meta");
-    meta.append(
-      make("span", String(index + 1).padStart(2, "0") + " · Chương " + roman(entry.chapter), "figure-number"),
-      make("span", "↗", "figure-arrow"));
-    const text = make("span", undefined, "figure-text");
-    text.append(make("strong", entry.title), make("span", entry.summary, "subtitle"));
-    link.append(meta, text);
-    return link;
-  }));
+  byId("simulation-meta").textContent = simulations.length
+    ? simulations.length + " mô phỏng tương tác · phủ đủ 6 chương · sửa số trực tiếp"
+    : "";
+  const filterWrap = byId("simulation-filters");
+  if (filterWrap) {
+    filterWrap.replaceChildren(...simChapterOptions.map(([key, label]) => {
+      const btn = make("button", label, "vault-pill");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(simChapterFilter === key));
+      btn.addEventListener("click", () => {
+        simChapterFilter = key;
+        renderSimulationCatalog();
+      });
+      return btn;
+    }));
+  }
+  renderSimulationCards();
   byId("simulation-heading").focus();
 }
 
@@ -572,6 +598,7 @@ function clearRun() {
 
 function renderLesson(data, chapter) {
   lesson = data;
+  markArea("library");
   byId("catalog").hidden = true;
   byId("lesson").hidden = false;
   byId("presentation").hidden = false;
@@ -595,6 +622,7 @@ function renderLesson(data, chapter) {
 
 function renderSimulation(data) {
   simulation = data;
+  markArea("simulation");
   byId("simulation-catalog").hidden = true;
   byId("simulation-detail").hidden = false;
   byId("presentation").hidden = false;
@@ -953,6 +981,143 @@ function renderIntervalChart({rows, reference}) {
   return figure;
 }
 
+function renderPlanePlot(model) {
+  const figure = make("figure", undefined, "chart lesson-chart");
+  const {svg, mark} = makePlot("0 0 460 320", "study-plot", model.title || "Đồ thị mặt phẳng 2D");
+  const [xmin, xmax, ymin, ymax] = model.bounds;
+  const left = 48;
+  const right = 424;
+  const top = 22;
+  const bottom = 278;
+  const scale = Math.min((right - left) / (xmax - xmin), (bottom - top) / (ymax - ymin));
+  const cx = (left + right) / 2;
+  const cy = (top + bottom) / 2;
+  const x = v => cx + scale * (v - (xmin + xmax) / 2);
+  const y = v => cy - scale * (v - (ymin + ymax) / 2);
+  const axisFmt = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 1});
+  const span = Math.max(xmax - xmin, ymax - ymin);
+  const rawStep = span / 6;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep || 1)));
+  const norm = rawStep / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+
+  for (let gx = Math.ceil(xmin / step) * step; gx <= xmax + 1e-9; gx += step) {
+    const px = x(gx);
+    if (px < left - 1 || px > right + 1) continue;
+    mark("line", {x1: px, x2: px, y1: top, y2: bottom, class: "plot-grid"});
+    mark("text", {x: px, y: bottom + 16, "text-anchor": "middle"}, axisFmt.format(Math.abs(gx) < 1e-9 ? 0 : gx));
+  }
+  for (let gy = Math.ceil(ymin / step) * step; gy <= ymax + 1e-9; gy += step) {
+    const py = y(gy);
+    if (py < top - 1 || py > bottom + 1) continue;
+    mark("line", {x1: left, x2: right, y1: py, y2: py, class: "plot-grid"});
+    mark("text", {x: left - 8, y: py + 4, "text-anchor": "end"}, axisFmt.format(Math.abs(gy) < 1e-9 ? 0 : gy));
+  }
+  if (xmin <= 0 && xmax >= 0) mark("line", {x1: x(0), x2: x(0), y1: top, y2: bottom, class: "plot-axis"});
+  if (ymin <= 0 && ymax >= 0) mark("line", {x1: left, x2: right, y1: y(0), y2: y(0), class: "plot-axis"});
+  mark("text", {x: right + 8, y: (ymin <= 0 && ymax >= 0 ? y(0) : bottom) + 4}, model.xLabel || "x₁");
+  mark("text", {x: (xmin <= 0 && xmax >= 0 ? x(0) : left), y: top - 7, "text-anchor": "middle"}, model.yLabel || "x₂");
+
+  const ptsAttr = pts => pts.map(([px, py]) => x(px).toFixed(1) + "," + y(py).toFixed(1)).join(" ");
+  for (const ring of model.contours || []) {
+    if (ring.length >= 2) mark("polyline", {points: ptsAttr(ring), class: "plane-contour"});
+  }
+  for (const shape of model.shapes || []) {
+    if (shape.points.length >= 2) {
+      mark(shape.closed ? "polygon" : "polyline", {
+        points: ptsAttr(shape.points),
+        class: "plane-shape shape-" + (shape.style || "fill"),
+      });
+    }
+  }
+  const legendEntries = [];
+  for (const path of model.paths || []) {
+    if (path.points.length >= 2) {
+      mark("polyline", {points: ptsAttr(path.points), class: "plane-path style-" + (path.style || "first")});
+      if (path.label) legendEntries.push([path.label, "legend-" + (path.style || "first")]);
+    }
+  }
+  for (const vec of model.vectors || []) {
+    const [x1, y1] = vec.from;
+    const [x2, y2] = vec.to;
+    mark("line", {x1: x(x1), y1: y(y1), x2: x(x2), y2: y(y2), class: "plane-vector style-" + (vec.style || "sage")});
+    mark("circle", {cx: x(x2), cy: y(y2), r: 4, class: "plot-dot dot-" + (vec.style || "sage")});
+    if (vec.label) {
+      mark("text", {x: x(x2) + 7, y: y(y2) - 6, class: "plot-label"}, vec.label);
+      legendEntries.push([vec.label, "legend-" + (vec.style || "sage")]);
+    }
+  }
+  for (const pt of model.points || []) {
+    mark("circle", {cx: x(pt.x), cy: y(pt.y), r: 4.5, class: "plot-dot dot-" + (pt.style || "sage")});
+    if (pt.label) {
+      mark("text", {x: x(pt.x), y: y(pt.y) - 9, "text-anchor": "middle", class: "plot-label"}, pt.label);
+    }
+  }
+
+  figure.append(make("figcaption", model.title), svg);
+  if (legendEntries.length) figure.append(plotLegend(legendEntries));
+  if (model.note) figure.append(make("p", model.note, "chart-note"));
+  return figure;
+}
+
+function renderCurvePlot(model) {
+  const figure = make("figure", undefined, "chart lesson-chart");
+  const {svg, mark} = makePlot("0 0 460 270", "study-plot", model.title || "Biểu đồ hàm số");
+  const [xmin, xmax] = model.xRange;
+  const [ymin, ymax] = model.yRange;
+  const left = 54;
+  const right = 432;
+  const top = 22;
+  const bottom = 222;
+  const x = v => left + ((v - xmin) / (xmax - xmin || 1)) * (right - left);
+  const y = v => bottom - ((v - ymin) / (ymax - ymin || 1)) * (bottom - top);
+  const axisFmt = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 2});
+
+  for (let i = 0; i <= 4; i += 1) {
+    const xv = xmin + ((xmax - xmin) * i) / 4;
+    const yv = ymin + ((ymax - ymin) * i) / 4;
+    mark("line", {x1: x(xv), x2: x(xv), y1: top, y2: bottom, class: "plot-grid"});
+    mark("text", {x: x(xv), y: bottom + 17, "text-anchor": "middle"}, axisFmt.format(xv));
+    mark("line", {x1: left, x2: right, y1: y(yv), y2: y(yv), class: "plot-grid"});
+    mark("text", {x: left - 7, y: y(yv) + 4, "text-anchor": "end"}, axisFmt.format(yv));
+  }
+  mark("line", {x1: left, x2: right, y1: bottom, y2: bottom, class: "plot-axis"});
+  mark("line", {x1: left, x2: left, y1: top, y2: bottom, class: "plot-axis"});
+  if (ymin < 0 && ymax > 0) mark("line", {x1: left, x2: right, y1: y(0), y2: y(0), class: "plot-grid"});
+  mark("text", {x: right, y: 256, "text-anchor": "end"}, model.xLabel || "x");
+  mark("text", {x: left, y: 14}, model.yLabel || "y");
+
+  for (const vl of model.vlines || []) {
+    if (vl.x < xmin || vl.x > xmax) continue;
+    const cls = vl.style === "ref" ? "plot-reference" : vl.style === "first" ? "curve-vline-first" : "plot-selected";
+    mark("line", {x1: x(vl.x), x2: x(vl.x), y1: top, y2: bottom, class: cls});
+    if (vl.label) {
+      mark("text", {x: x(vl.x), y: top - 5, "text-anchor": "middle", class: "plot-label"}, vl.label);
+    }
+  }
+  const legendEntries = [];
+  for (const curve of model.curves || []) {
+    const clipped = curve.points.filter(([px, py]) => Number.isFinite(py) && px >= xmin && px <= xmax && py >= ymin - (ymax - ymin) * 0.25 && py <= ymax + (ymax - ymin) * 0.25);
+    if (clipped.length >= 2) {
+      const d = clipped.map(([px, py], i) => (i === 0 ? "M" : "L") + x(px).toFixed(1) + "," + y(Math.max(ymin, Math.min(ymax, py))).toFixed(1)).join(" ");
+      mark("path", {d, class: "plane-path style-" + (curve.style || "first")});
+      if (curve.label) legendEntries.push([curve.label, "legend-" + (curve.style || "first")]);
+    }
+  }
+  for (const pt of model.points || []) {
+    if (pt.x < xmin || pt.x > xmax || pt.y < ymin || pt.y > ymax) continue;
+    mark("circle", {cx: x(pt.x), cy: y(pt.y), r: 4.5, class: "plot-dot dot-" + (pt.style || "sage")});
+    if (pt.label) {
+      mark("text", {x: x(pt.x), y: y(pt.y) - 9, "text-anchor": "middle", class: "plot-label"}, pt.label);
+    }
+  }
+
+  figure.append(make("figcaption", model.title), svg);
+  if (legendEntries.length) figure.append(plotLegend(legendEntries));
+  if (model.note) figure.append(make("p", model.note, "chart-note"));
+  return figure;
+}
+
 function renderResult(data) {
   const result = byId("run-results");
   result.replaceChildren();
@@ -971,6 +1136,8 @@ function renderResult(data) {
   } else if (data.geometry) {
     result.append(renderGeometry(data.geometry));
   }
+  if (data.planePlot) result.append(renderPlanePlot(data.planePlot));
+  if (data.curvePlot) result.append(renderCurvePlot(data.curvePlot));
   if (data.logChart) result.append(renderLogChart(data.logChart));
   if (data.intervalChart) result.append(renderIntervalChart(data.intervalChart));
   for (const model of data.tables || []) result.append(renderTable(model));
@@ -1317,6 +1484,9 @@ function solveDistributionsStatic(size) {
 
 async function runExerciseStatic(exercise, inputs, isSample) {
   const runner = exercise.runner;
+  if (window.StaticSolvers && window.StaticSolvers[runner]) {
+    return {...window.StaticSolvers[runner](inputs), inputs};
+  }
   if (runner === "boat_simulation") {
     return {...solveBoatStatic(inputs.x, inputs.y, false), inputs};
   }

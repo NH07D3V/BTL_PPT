@@ -2,7 +2,7 @@
   "title": "95% có nghĩa là gì?",
   "summary": "So khoảng hai phía và một phía trên cùng mẫu nhị thức.",
   "chapter": 6,
-  "order": 3,
+  "order": 11,
   "aliases": ["ch6_estimation/03-wald-coverage"],
   "runner": "wald_coverage",
   "inputs": [

@@ -598,6 +598,24 @@ table tr:last-child td { border-bottom: 0; }
 .legend-second::before { border: 1.8px solid var(--terracotta); }
 .legend-covered::before { height: 0 !important; border-top: 2px solid var(--sage); vertical-align: .2em; }
 .legend-missed::before { height: 0 !important; border-top: 2px dashed var(--terracotta); vertical-align: .2em; }
+.legend-sage::before { height: 0 !important; border-top: 2px solid var(--sage); vertical-align: .2em; }
+.legend-lavender::before { height: 0 !important; border-top: 2px solid var(--lavender); vertical-align: .2em; }
+
+/* Đồ thị mặt phẳng 2D & hàm số (12 mô phỏng tương tác) */
+.sim-filters { margin-bottom: 1.15rem; }
+.plane-contour { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1; }
+.plane-shape.shape-fill { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .78); stroke-width: 1.6; }
+.plane-shape.shape-subtle { fill: none; stroke: rgba(255, 255, 255, .24); stroke-width: 1.1; stroke-dasharray: 4 3; }
+.plane-path, .plane-vector { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plane-path.style-first, .plane-vector.style-first { stroke: #f4f4f5; }
+.plane-path.style-second, .plane-vector.style-second { stroke: var(--terracotta); stroke-dasharray: 5 3; }
+.plane-path.style-sage, .plane-vector.style-sage { stroke: var(--sage); }
+.plane-path.style-lavender, .plane-vector.style-lavender { stroke: var(--lavender); }
+.curve-vline-first { stroke: #f4f4f5; stroke-width: 1.3; stroke-dasharray: 3 3; }
+.plot-dot.dot-first { fill: #f4f4f5; }
+.plot-dot.dot-second { fill: var(--terracotta); }
+.plot-dot.dot-sage { fill: var(--sage); }
+.plot-dot.dot-lavender { fill: var(--lavender); }
 .chart p.chart-note { margin: .45rem .3rem .15rem; font-size: .8rem; color: var(--faint); }
 .interval-details { margin: .65rem .3rem .15rem; }
 .interval-details summary { cursor: pointer; font-size: .82rem; color: var(--ink-soft); }

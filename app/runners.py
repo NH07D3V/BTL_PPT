@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import math
 import numpy as np
+from mlmath.ch1 import det_triangular, inverse_gj, matrix_rank, rref, solve_linear_gj
+from mlmath.ch2 import (
+    cholesky_decomp,
+    is_positive_definite_sylvester,
+    matrix_power_via_diag,
+    orthogonal_diagonalize,
+    vec_norm_2,
+    vec_norm_inf,
+    vec_norm_p,
+)
 from mlmath.ch3 import numerical_gradient, numerical_gradient_forward
-from mlmath.ch4 import binomial_pmf, exponential_pdf, normal_pdf, poisson_pmf, uniform_pdf
-from mlmath.ch5 import nearest_point_polytope
-from mlmath.ch6 import ci_proportion
+from mlmath.ch4 import bayes_posterior, binomial_pmf, exponential_pdf, normal_pdf, poisson_pmf, total_probability, uniform_pdf
+from mlmath.ch5 import gradient_descent, nearest_point_polytope, newton_method
+from mlmath.ch6 import ci_proportion, map_beta_bernoulli, mle_binomial
 
 from chapters.ch1_linear_algebra.src import exercises as ch1
 from chapters.ch2_vector_spaces.src import exercises as ch2
@@ -573,6 +584,503 @@ def mle_rmse() -> dict:
                                row["ratio_emp_to_theory"]] for row in result])]}
 
 
+# ==================== 8 MÔ PHỎNG TƯƠNG TÁC MỞ RỘNG (CHƯƠNG I–VI) ====================
+
+def sim_matrix_param(*, m: float, scale: float = 1.0) -> dict:
+    A = float(scale) * np.array([[1.0, 1.0, float(m)], [1.0, float(m), 1.0], [float(m), 1.0, 1.0]], dtype=np.float64)
+    det_val = det_triangular(A)
+    rk = matrix_rank(A)
+    invertible = abs(det_val) > 1e-9
+    tables = [matrix("Ma trận A(m)", A)]
+    check_err = "Suy biến"
+    if invertible:
+        inv_a = inverse_gj(A)
+        err = float(np.max(np.abs(A @ inv_a - np.eye(3))))
+        check_err = err
+        tables.append(matrix("Ma trận nghịch đảo A⁻¹(m)", inv_a))
+    else:
+        R, pivots = rref(A)
+        tables.append(matrix(f"Dạng bậc thang rút gọn RREF (cột pivot: {pivots})", R))
+    return {
+        **metrics(**{
+            "Định thức det(A)": det_val,
+            "Hạng rank(A)": rk,
+            "Khả nghịch": invertible,
+            "Sai số ‖A·A⁻¹ − I‖∞": check_err,
+        }),
+        "tables": tables,
+    }
+
+
+def _line_segment_in_box(a: float, b: float, c: float, lo: float, hi: float) -> list[list[float]]:
+    """Cắt đường thẳng ax + by = c vào hộp [lo, hi]^2 để vẽ sạch trên SVG."""
+    pts: list[list[float]] = []
+    if abs(b) > 1e-12:
+        for x in (lo, hi):
+            y = (c - a * x) / b
+            if lo - 1e-9 <= y <= hi + 1e-9:
+                pts.append([float(x), float(y)])
+    if abs(a) > 1e-12:
+        for y in (lo, hi):
+            x = (c - b * y) / a
+            if lo - 1e-9 <= x <= hi + 1e-9:
+                pts.append([float(x), float(y)])
+    unique: list[list[float]] = []
+    for p in pts:
+        if not any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6 for q in unique):
+            unique.append(p)
+    return unique[:2]
+
+
+def sim_linear_system_2x2(
+    *, a11: float, a12: float, b1: float, a21: float, a22: float, b2: float
+) -> dict:
+    A = np.array([[a11, a12], [a21, a22]], dtype=np.float64)
+    b = np.array([b1, b2], dtype=np.float64)
+    det_val = det_triangular(A)
+    sol_info = solve_linear_gj(A, b)
+    status_map = {
+        "unique": "Nghiệm duy nhất",
+        "infinite": "Vô số nghiệm",
+        "inconsistent": "Vô nghiệm",
+    }
+    sol = sol_info["solution"]
+    span = 6.0
+    if sol is not None:
+        span = max(6.0, float(np.max(np.abs(sol))) + 3.0)
+    span = min(span, 30.0)
+    lo, hi = -span, span
+
+    paths = []
+    seg1 = _line_segment_in_box(a11, a12, b1, lo, hi)
+    seg2 = _line_segment_in_box(a21, a22, b2, lo, hi)
+    if len(seg1) == 2:
+        paths.append({"label": f"PT 1: {a11:g}x₁ + {a12:g}x₂ = {b1:g}", "points": seg1, "style": "first"})
+    if len(seg2) == 2:
+        paths.append({"label": f"PT 2: {a21:g}x₁ + {a22:g}x₂ = {b2:g}", "points": seg2, "style": "second"})
+
+    points = []
+    if sol_info["status"] == "unique" and sol is not None:
+        points.append({"x": float(sol[0]), "y": float(sol[1]), "label": f"Giao điểm ({sol[0]:.2f}; {sol[1]:.2f})", "style": "sage"})
+
+    R, _ = rref(np.column_stack([A, b]))
+    return {
+        **metrics(**{
+            "Trạng thái hệ": status_map[sol_info["status"]],
+            "Định thức det(A)": det_val,
+            "Hạng A / Hạng [A|b]": f"{sol_info['rank_A']} / {sol_info['rank_Ab']}",
+            "Nghiệm (x₁; x₂)": sol.tolist() if sol is not None else "Không có",
+        }),
+        "planePlot": {
+            "title": "Hình học hai phương trình trong ℝ²",
+            "xLabel": "x₁",
+            "yLabel": "x₂",
+            "bounds": [lo, hi, lo, hi],
+            "paths": paths,
+            "points": points,
+            "note": "Hai đường cắt nhau ↔ nghiệm duy nhất; song song ↔ vô nghiệm; trùng nhau ↔ vô số nghiệm.",
+        },
+        "tables": [table("Dạng bậc thang rút gọn RREF của [A | b]", ["x₁", "x₂", "Vế phải b"], R.tolist())],
+    }
+
+
+def sim_norm_balls(*, p: float, x1: float, x2: float) -> dict:
+    vx = np.array([x1, x2], dtype=np.float64)
+    n1 = vec_norm_p(vx, 1.0)
+    n2 = vec_norm_2(vx)
+    np_val = vec_norm_p(vx, float(p))
+    ninf = vec_norm_inf(vx)
+
+    angles = np.linspace(0.0, 2.0 * math.pi, 181)
+    ball_pts = []
+    for th in angles:
+        u = np.array([math.cos(th), math.sin(th)], dtype=np.float64)
+        rad = vec_norm_p(u, float(p))
+        ball_pts.append([float(u[0] / rad), float(u[1] / rad)])
+
+    lim = max(1.6, abs(x1) + 0.5, abs(x2) + 0.5)
+    return {
+        **metrics(**{
+            f"Chuẩn ‖x‖_p (p={p:g})": np_val,
+            "Chuẩn Euclid ‖x‖₂": n2,
+            "Chuẩn ‖x‖₁": n1,
+            "Chuẩn ‖x‖∞": ninf,
+            "Trong hình cầu đơn vị": np_val <= 1.0 + 1e-12,
+        }),
+        "planePlot": {
+            "title": f"Hình cầu đơn vị ‖u‖_p ≤ 1 (p = {p:g}) và vector x",
+            "xLabel": "x₁",
+            "yLabel": "x₂",
+            "bounds": [-lim, lim, -lim, lim],
+            "shapes": [{"points": ball_pts, "closed": True, "style": "fill"}],
+            "vectors": [{"from": [0.0, 0.0], "to": [float(x1), float(x2)], "label": f"x = ({x1:g}; {x2:g})", "style": "second"}],
+            "points": [{"x": float(x1), "y": float(x2), "label": "", "style": "second"}],
+            "note": "Thử p = 1 (hình thoi), p = 2 (hình tròn), p = 4 và p = 20 (tiến dần về hình vuông chuẩn ℓ∞).",
+        },
+        "tables": [table("So sánh các chuẩn trên cùng vector x", ["Chuẩn", "Giá trị", "Thuộc hình cầu đơn vị?"], [
+            ["ℓ₁ (Manhattan)", n1, n1 <= 1.0 + 1e-12],
+            ["ℓ₂ (Euclid)", n2, n2 <= 1.0 + 1e-12],
+            [f"ℓ_p (p = {p:g})", np_val, np_val <= 1.0 + 1e-12],
+            ["ℓ∞ (Chebyshev)", ninf, ninf <= 1.0 + 1e-12],
+        ])],
+    }
+
+
+def sim_eigen_2x2(*, a: float, b: float, c: float, power: int) -> dict:
+    A = np.array([[a, b], [b, c]], dtype=np.float64)
+    P, evals = orthogonal_diagonalize(A)
+    is_pd = is_positive_definite_sylvester(A)
+    A_pow = matrix_power_via_diag(A, int(power))
+    det_val = det_triangular(A)
+    tr_val = float(a + c)
+
+    # Vẽ ảnh của vòng tròn đơn vị qua A và hai trục vector riêng trực chuẩn
+    angles = np.linspace(0.0, 2.0 * math.pi, 121)
+    circle_pts = [[math.cos(t), math.sin(t)] for t in angles]
+    image_pts = [[float(a * p[0] + b * p[1]), float(b * p[0] + c * p[1])] for p in circle_pts]
+    max_r = max(1.5, max(abs(float(evals[0])), abs(float(evals[1]))) + 0.8)
+    max_r = min(max_r, 18.0)
+
+    v1 = P[:, 0]
+    v2 = P[:, 1]
+    scale1 = max(-max_r * 0.85, min(max_r * 0.85, float(evals[0])))
+    scale2 = max(-max_r * 0.85, min(max_r * 0.85, float(evals[1])))
+
+    tables = [
+        matrix("Ma trận trực giao P (các cột là vector riêng)", P),
+        matrix(f"Lũy thừa A^{int(power)} = P D^{int(power)} Pᵀ", A_pow),
+    ]
+    if is_pd:
+        L = cholesky_decomp(A)
+        tables.insert(1, matrix("Nhân tử Cholesky L (A = L Lᵀ)", L))
+
+    return {
+        **metrics(**{
+            "Trị riêng (λ₁; λ₂)": [float(evals[0]), float(evals[1])],
+            "Vết tr(A) = λ₁ + λ₂": tr_val,
+            "Định thức det(A) = λ₁λ₂": det_val,
+            "Xác định dương (Sylvester)": is_pd,
+        }),
+        "planePlot": {
+            "title": "Ảnh vòng tròn đơn vị qua A và hai trục vector riêng trực giao",
+            "xLabel": "x₁",
+            "yLabel": "x₂",
+            "bounds": [-max_r, max_r, -max_r, max_r],
+            "shapes": [
+                {"points": circle_pts, "closed": True, "style": "subtle"},
+                {"points": image_pts, "closed": True, "style": "fill"},
+            ],
+            "vectors": [
+                {"from": [0.0, 0.0], "to": [float(v1[0] * scale1), float(v1[1] * scale1)], "label": f"λ₁={evals[0]:.2f}", "style": "sage"},
+                {"from": [0.0, 0.0], "to": [float(v2[0] * scale2), float(v2[1] * scale2)], "label": f"λ₂={evals[1]:.2f}", "style": "second"},
+            ],
+            "note": "Ma trận đối xứng luôn có 2 vector riêng vuông góc nhau; ảnh vòng tròn đơn vị là elip có bán trục |λ₁|, |λ₂|.",
+        },
+        "tables": tables,
+    }
+
+
+def sim_taylor_approx(*, fn: str, x0: float, dx: float) -> dict:
+    specs = {
+        "exp": (
+            "eˣ",
+            lambda x: math.exp(x),
+            lambda x: math.exp(x),
+            lambda x: math.exp(x),
+        ),
+        "sin": (
+            "sin(x)",
+            lambda x: math.sin(x),
+            lambda x: math.cos(x),
+            lambda x: -math.sin(x),
+        ),
+        "poly": (
+            "x³ − 2x",
+            lambda x: x ** 3 - 2.0 * x,
+            lambda x: 3.0 * x ** 2 - 2.0,
+            lambda x: 6.0 * x,
+        ),
+        "log": (
+            "ln(1 + x²)",
+            lambda x: math.log(1.0 + x * x),
+            lambda x: 2.0 * x / (1.0 + x * x),
+            lambda x: (2.0 - 2.0 * x * x) / ((1.0 + x * x) ** 2),
+        ),
+    }
+    label, f, df, d2f = specs[fn]
+    x_eval = float(x0) + float(dx)
+    f0 = f(float(x0))
+    g0 = df(float(x0))
+    h0 = d2f(float(x0))
+
+    f_exact = f(x_eval)
+    t1 = f0 + g0 * float(dx)
+    t2 = f0 + g0 * float(dx) + 0.5 * h0 * (float(dx) ** 2)
+    err1 = abs(f_exact - t1)
+    err2 = abs(f_exact - t2)
+
+    half_span = max(1.8, abs(float(dx)) + 0.9)
+    x_lo = float(x0) - half_span
+    x_hi = float(x0) + half_span
+    xs = np.linspace(x_lo, x_hi, 121)
+    f_pts = [[float(x), float(f(float(x)))] for x in xs]
+    t1_pts = [[float(x), float(f0 + g0 * (float(x) - float(x0)))] for x in xs]
+    t2_pts = [[float(x), float(f0 + g0 * (float(x) - float(x0)) + 0.5 * h0 * ((float(x) - float(x0)) ** 2))] for x in xs]
+
+    ys_core = [pt[1] for pt in f_pts] + [t1, t2]
+    y_min = min(ys_core)
+    y_max = max(ys_core)
+    pad = max(0.5, 0.16 * (y_max - y_min))
+
+    return {
+        **metrics(**{
+            f"Giá trị đúng {label}": f_exact,
+            "Taylor bậc 1 (T₁)": t1,
+            "Taylor bậc 2 (T₂)": t2,
+            "Sai số |f − T₁|": err1,
+            "Sai số |f − T₂|": err2,
+        }),
+        "curvePlot": {
+            "title": f"So sánh {label} với T₁(x) và T₂(x) quanh x₀ = {x0:g}",
+            "xLabel": "x",
+            "yLabel": "y",
+            "xRange": [x_lo, x_hi],
+            "yRange": [y_min - pad, y_max + pad],
+            "curves": [
+                {"label": f"Hàm gốc {label}", "points": f_pts, "style": "first"},
+                {"label": "Taylor bậc 1 (tiếp tuyến)", "points": t1_pts, "style": "second"},
+                {"label": "Taylor bậc 2 (parabol)", "points": t2_pts, "style": "sage"},
+            ],
+            "vlines": [
+                {"x": float(x0), "label": f"x₀={x0:g}", "style": "subtle"},
+                {"x": x_eval, "label": f"x={x_eval:g}", "style": "ref"},
+            ],
+            "points": [
+                {"x": float(x0), "y": f0, "label": "x₀", "style": "first"},
+                {"x": x_eval, "y": f_exact, "label": "f(x)", "style": "sage"},
+            ],
+            "note": "Giảm |Δx| đi một nửa: sai số T₁ giảm khoảng 4 lần (O(Δx²)), còn sai số T₂ giảm khoảng 8 lần (O(Δx³)).",
+        },
+        "tables": [table("Chi tiết khai triển tại x = x₀ + Δx", ["Xấp xỉ", "Giá trị", "Sai số tuyệt đối"], [
+            ["Giá trị đúng f(x)", f_exact, 0.0],
+            ["Taylor bậc 1: f(x₀) + f′(x₀)Δx", t1, err1],
+            ["Taylor bậc 2: T₁ + ½f″(x₀)Δx²", t2, err2],
+        ])],
+    }
+
+
+def sim_bayes_diagnostic(*, prevalence: float, sensitivity: float, specificity: float) -> dict:
+    p_dis = float(prevalence) / 100.0
+    sens = float(sensitivity) / 100.0
+    spec = float(specificity) / 100.0
+    priors = np.array([p_dis, 1.0 - p_dis], dtype=np.float64)
+    lik_pos = np.array([sens, 1.0 - spec], dtype=np.float64)
+    lik_neg = np.array([1.0 - sens, spec], dtype=np.float64)
+
+    p_pos = total_probability(priors, lik_pos)
+    post_pos = bayes_posterior(priors, lik_pos)
+    post_neg = bayes_posterior(priors, lik_neg)
+
+    pop = 10_000.0
+    tp = pop * p_dis * sens
+    fn = pop * p_dis * (1.0 - sens)
+    fp = pop * (1.0 - p_dis) * (1.0 - spec)
+    tn = pop * (1.0 - p_dis) * spec
+
+    # Đường cong P(Bệnh | +) theo tỷ lệ mắc bệnh từ 0.1% đến 50%
+    grid_prev = np.linspace(0.1, 50.0, 100)
+    curve_pts = []
+    for pv in grid_prev:
+        pr = pv / 100.0
+        post = (pr * sens) / (pr * sens + (1.0 - pr) * (1.0 - spec))
+        curve_pts.append([float(pv), float(100.0 * post)])
+
+    return {
+        **metrics(**{
+            "P(Bệnh | Dương tính) (%)": 100.0 * float(post_pos[0]),
+            "P(Khỏe | Âm tính) (%)": 100.0 * float(post_neg[1]),
+            "Tỷ lệ dương tính chung P(+) (%)": 100.0 * p_pos,
+            "Dương tính giả / 10.000 người": round(fp, 1),
+        }),
+        "curvePlot": {
+            "title": "Xác suất hậu nghiệm P(Bệnh | +) theo tỷ lệ mắc bệnh trong cộng đồng",
+            "xLabel": "Tỷ lệ mắc bệnh (%)",
+            "yLabel": "P(Bệnh | +) (%)",
+            "xRange": [0.0, 50.0],
+            "yRange": [0.0, 100.0],
+            "curves": [{"label": "Đường cong Bayes P(Bệnh | +)", "points": curve_pts, "style": "sage"}],
+            "vlines": [{"x": float(prevalence), "label": f"{prevalence:g}%", "style": "ref"}],
+            "points": [{"x": float(prevalence), "y": 100.0 * float(post_pos[0]), "label": f"{100.0 * float(post_pos[0]):.1f}%", "style": "second"}],
+            "note": "Khi bệnh hiếm (1%), số người khỏe rất đông nên dù độ đặc hiệu 96%, dương tính giả vẫn áp đảo dương tính thật.",
+        },
+        "tables": [table("Phân rã trên quần thể giả định 10.000 người", ["Nhóm thực tế", "Dương tính (+)", "Âm tính (−)", "Tổng"], [
+            ["Mắc bệnh", round(tp, 1), round(fn, 1), round(tp + fn, 1)],
+            ["Khỏe mạnh", round(fp, 1), round(tn, 1), round(fp + tn, 1)],
+            ["Tổng cộng", round(tp + fp, 1), round(fn + tn, 1), 10000.0],
+        ])],
+    }
+
+
+def sim_gd_contour(*, lr: float, momentum: float, x1: float, x2: float, kappa: float) -> dict:
+    # A = [[kappa, 1], [1, 1.5]] luôn xác định dương với mọi kappa >= 1 (det = 1.5*kappa - 1 >= 0.5)
+    A = np.array([[float(kappa), 1.0], [1.0, 1.5]], dtype=np.float64)
+    b = np.array([4.0, 1.0], dtype=np.float64)
+    f = lambda x: 0.5 * float(x[0] * (A[0, 0] * x[0] + A[0, 1] * x[1]) + x[1] * (A[1, 0] * x[0] + A[1, 1] * x[1])) - float(b[0] * x[0] + b[1] * x[1])
+    grad = lambda x: np.array([A[0, 0] * x[0] + A[0, 1] * x[1] - b[0], A[1, 0] * x[0] + A[1, 1] * x[1] - b[1]], dtype=np.float64)
+    hess = lambda _x: A
+
+    x0 = np.array([float(x1), float(x2)], dtype=np.float64)
+    x_star = solve_linear_gj(A, b)["solution"]
+    f_star = f(x_star)
+
+    res_const = gradient_descent(f, grad, x0, lr=float(lr), max_iter=120, tol=1e-6)
+    res_mom = gradient_descent(f, grad, x0, lr=float(lr), momentum=float(momentum), max_iter=120, tol=1e-6)
+    res_bt = gradient_descent(f, grad, x0, lr=max(0.5, float(lr)), backtracking=True, max_iter=120, tol=1e-6)
+    res_nt = newton_method(f, grad, hess, x0, max_iter=20, tol=1e-8)
+
+    def clip_path(hx: np.ndarray, lo: float, hi: float) -> list[list[float]]:
+        pts = []
+        for row in hx[:60]:
+            if abs(float(row[0])) <= hi * 1.4 and abs(float(row[1])) <= hi * 1.4:
+                pts.append([float(row[0]), float(row[1])])
+            else:
+                break
+        return pts
+
+    lim = max(3.2, abs(float(x1)) + 0.8, abs(float(x2)) + 0.8, float(np.max(np.abs(x_star))) + 1.2)
+    lim = min(lim, 8.0)
+
+    # Dựng 5 đường đồng mức elip chuẩn quanh x* từ chéo hóa trực giao A = P D P^T
+    P, evals = orthogonal_diagonalize(A)
+    base_delta = max(0.5, f(x0) - f_star)
+    levels = [base_delta * r for r in (0.08, 0.25, 0.55, 1.0, 1.6)]
+    contours = []
+    angles = np.linspace(0.0, 2.0 * math.pi, 97)
+    for lv in levels:
+        r1 = math.sqrt(2.0 * lv / float(evals[0]))
+        r2 = math.sqrt(2.0 * lv / float(evals[1]))
+        ring = []
+        for th in angles:
+            local = np.array([r1 * math.cos(th), r2 * math.sin(th)], dtype=np.float64)
+            pt = x_star + P @ local
+            ring.append([float(pt[0]), float(pt[1])])
+        contours.append(ring)
+
+    def status_text(res: dict) -> str:
+        if res["converged"]:
+            return "Hội tụ"
+        if not np.all(np.isfinite(res["x_opt"])) or float(np.max(np.abs(res["x_opt"]))) > 1e6 or res["f_opt"] > f(x0) * 5.0 + 1e3:
+            return "Phân kỳ"
+        return "Chưa hội tụ (hết vòng)"
+
+    rows = []
+    for name, res in (
+        (f"GD cố định (η={lr:g})", res_const),
+        (f"GD Momentum (γ={momentum:g})", res_mom),
+        ("GD Backtracking Armijo", res_bt),
+        ("Newton bậc 2", res_nt),
+    ):
+        err = float(vec_norm_2(res["x_opt"] - x_star)) if np.all(np.isfinite(res["x_opt"])) else float("inf")
+        f_val = res["f_opt"] if math.isfinite(res["f_opt"]) and abs(res["f_opt"]) < 1e15 else "Tràn số"
+        rows.append([name, res["n_iter"], f_val, err if math.isfinite(err) else "Tràn số", status_text(res)])
+
+    return {
+        **metrics(**{
+            "Nghiệm chính xác x*": x_star.tolist(),
+            "Giá trị nhỏ nhất f(x*)": f_star,
+            "Số điều kiện κ(A)": float(evals[0] / evals[1]),
+            "Newton hội tụ sau": f"{res_nt['n_iter']} vòng",
+        }),
+        "planePlot": {
+            "title": "Đường đồng mức hàm toàn phương & quỹ đạo hội tụ",
+            "xLabel": "x₁",
+            "yLabel": "x₂",
+            "bounds": [-lim, lim, -lim, lim],
+            "contours": contours,
+            "paths": [
+                {"label": "GD cố định", "points": clip_path(res_const["history_x"], -lim, lim), "style": "second"},
+                {"label": "GD Momentum", "points": clip_path(res_mom["history_x"], -lim, lim), "style": "lavender"},
+                {"label": "GD Armijo", "points": clip_path(res_bt["history_x"], -lim, lim), "style": "first"},
+                {"label": "Newton", "points": clip_path(res_nt["history_x"], -lim, lim), "style": "sage"},
+            ],
+            "points": [
+                {"x": float(x0[0]), "y": float(x0[1]), "label": "x₀", "style": "second"},
+                {"x": float(x_star[0]), "y": float(x_star[1]), "label": "x*", "style": "sage"},
+            ],
+            "note": "Tăng η lên > 0,3 hoặc tăng độ lệch trục κ để xem GD cố định dao động/phân kỳ trong khi Armijo và Newton vẫn hội tụ.",
+        },
+        "tables": [table("So sánh 4 bộ tối ưu trên cùng điểm xuất phát", ["Thuật toán", "Số vòng", "f cuối", "‖x − x*‖₂", "Trạng thái"], rows)],
+    }
+
+
+def _beta_pdf_grid(a: float, b: float, xs: np.ndarray) -> list[list[float]]:
+    log_norm = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+    pts = []
+    for x in xs:
+        xv = float(x)
+        if xv <= 0.0 or xv >= 1.0:
+            val = 0.0
+        else:
+            val = math.exp(log_norm + (a - 1.0) * math.log(xv) + (b - 1.0) * math.log1p(-xv))
+        pts.append([xv, val])
+    return pts
+
+
+def sim_map_vs_mle(*, n: int, successes: int, alpha: float, beta: float) -> dict:
+    n_int = int(n)
+    m_int = min(int(successes), n_int)
+    mle_val = mle_binomial(m_int, n_int)
+    map_val = map_beta_bernoulli(m_int, n_int, alpha=float(alpha), beta=float(beta))
+    post_a = float(alpha) + m_int
+    post_b = float(beta) + (n_int - m_int)
+    post_mean = post_a / (post_a + post_b)
+    lo, hi = ci_proportion(m_int, n_int, confidence=0.95, alternative="two-sided")
+
+    xs = np.linspace(0.005, 0.995, 160)
+    prior_pts = _beta_pdf_grid(float(alpha), float(beta), xs)
+    post_pts = _beta_pdf_grid(post_a, post_b, xs)
+    y_max = max(max(pt[1] for pt in prior_pts), max(pt[1] for pt in post_pts), 1.5)
+
+    growth_rows = []
+    for mult in (1, 5, 25, 100):
+        nk = n_int * mult
+        mk = m_int * mult
+        mle_k = mle_binomial(mk, nk)
+        map_k = map_beta_bernoulli(mk, nk, alpha=float(alpha), beta=float(beta))
+        growth_rows.append([nk, mk, mle_k, map_k, abs(map_k - mle_k)])
+
+    return {
+        **metrics(**{
+            "MLE (m / n)": mle_val,
+            f"MAP Beta({alpha:g}; {beta:g})": map_val,
+            "Kỳ vọng hậu nghiệm": post_mean,
+            "Độ lệch |MAP − MLE|": abs(map_val - mle_val),
+            "KTC Wald 95%": [lo, hi],
+        }),
+        "curvePlot": {
+            "title": f"Mật độ tiên nghiệm Beta({alpha:g}; {beta:g}) và hậu nghiệm Beta({post_a:g}; {post_b:g})",
+            "xLabel": "Tham số θ",
+            "yLabel": "Mật độ xác suất",
+            "xRange": [0.0, 1.0],
+            "yRange": [0.0, y_max * 1.12],
+            "curves": [
+                {"label": f"Tiên nghiệm Beta({alpha:g}; {beta:g})", "points": prior_pts, "style": "second"},
+                {"label": f"Hậu nghiệm Beta({post_a:g}; {post_b:g})", "points": post_pts, "style": "sage"},
+            ],
+            "vlines": [
+                {"x": mle_val, "label": f"MLE={mle_val:.3f}", "style": "first"},
+                {"x": map_val, "label": f"MAP={map_val:.3f}", "style": "ref"},
+            ],
+            "points": [],
+            "note": (
+                f"Đã giữ số thành công m = {m_int} (không vượt quá n = {n_int}). "
+                "Tăng n lên lớn sẽ thấy đường hậu nghiệm thu hẹp và đỉnh MAP trùng dần vào vạch MLE."
+            ),
+        },
+        "tables": [table("Hội tụ của MAP về MLE khi nhân cỡ mẫu cùng tỷ lệ", ["Cỡ mẫu", "Thành công", "MLE", "MAP", "|MAP − MLE|"], growth_rows)],
+    }
+
+
 RUNNERS = {
     "inverse": inverse, "rank": rank,
     "parameter_matrix": parameter_matrix, "matrix_equation": matrix_equation,
@@ -591,4 +1099,12 @@ RUNNERS = {
     "ols": ols, "mle": mle, "wald_coverage": wald_coverage,
     "households": households, "map_bernoulli": map_bernoulli, "variance_and_coverage": variance_and_coverage,
     "gaussian_classifier": gaussian_classifier, "mle_rmse": mle_rmse,
+    "sim_matrix_param": sim_matrix_param,
+    "sim_linear_system_2x2": sim_linear_system_2x2,
+    "sim_norm_balls": sim_norm_balls,
+    "sim_eigen_2x2": sim_eigen_2x2,
+    "sim_taylor_approx": sim_taylor_approx,
+    "sim_bayes_diagnostic": sim_bayes_diagnostic,
+    "sim_gd_contour": sim_gd_contour,
+    "sim_map_vs_mle": sim_map_vs_mle,
 }

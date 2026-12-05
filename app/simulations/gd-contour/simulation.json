@@ -1,0 +1,38 @@
+{
+  "title": "Quỹ đạo Gradient Descent & Newton",
+  "summary": "Sửa bước học η, momentum γ, độ lệch trục κ và điểm xuất phát để xem hội tụ, zigzag hay phân kỳ trực tiếp.",
+  "chapter": 5,
+  "order": 10,
+  "runner": "sim_gd_contour",
+  "inputs": [
+    {"id": "lr", "label": "Bước học η", "type": "number", "default": 0.12, "min": 0.005, "max": 0.5},
+    {"id": "momentum", "label": "Momentum γ", "type": "number", "default": 0.6, "min": 0, "max": 0.95},
+    {"id": "kappa", "label": "Độ lệch trục A₁₁", "type": "number", "default": 6, "min": 1, "max": 15},
+    {"id": "x1", "label": "Xuất phát x₁", "type": "number", "default": -1.5, "min": -3, "max": 3},
+    {"id": "x2", "label": "Xuất phát x₂", "type": "number", "default": 2.0, "min": -3, "max": 3}
+  ],
+  "question": "Khi bước học η vượt ngưỡng ổn định 2 / λ_max, GD cố định khác GD Backtracking Armijo và Newton như thế nào?",
+  "observation": "Thử tăng η lên 0,35 hoặc kéo A₁₁ lên 12: GD cố định sẽ phân kỳ, trong khi Armijo tự co bước và Newton vẫn về đích đúng sau 1 bước.",
+  "source": "gd",
+  "related": "ch5_optimization/06-logistic",
+  "sources": [
+    {
+      "id": "gd",
+      "label": "Gradient Descent (Armijo & Momentum)",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "gradient_descent"
+    },
+    {
+      "id": "newton",
+      "label": "Phương pháp Newton",
+      "file": "src/mlmath/ch5.py",
+      "symbol": "newton_method"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_gd_contour"
+    }
+  ]
+}

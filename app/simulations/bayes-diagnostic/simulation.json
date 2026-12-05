@@ -1,0 +1,36 @@
+{
+  "title": "Nghịch lý xét nghiệm y tế Bayes",
+  "summary": "Sửa tỷ lệ mắc bệnh, độ nhạy và độ đặc hiệu để xem xác suất thực sự mắc bệnh khi nhận kết quả dương tính.",
+  "chapter": 4,
+  "order": 8,
+  "runner": "sim_bayes_diagnostic",
+  "inputs": [
+    {"id": "prevalence", "label": "Tỷ lệ bệnh (%)", "type": "number", "default": 1, "min": 0.1, "max": 50},
+    {"id": "sensitivity", "label": "Độ nhạy P(+|bệnh) (%)", "type": "number", "default": 95, "min": 50, "max": 99.9},
+    {"id": "specificity", "label": "Độ đặc hiệu P(−|khỏe) (%)", "type": "number", "default": 96, "min": 50, "max": 99.9}
+  ],
+  "question": "Xét nghiệm chính xác 95%–96%, nhưng khi bệnh chỉ chiếm 1% dân số thì người dương tính có bao nhiêu phần trăm thực sự mắc bệnh?",
+  "observation": "Tăng tỷ lệ bệnh từ 1% lên 20% hoặc tăng độ đặc hiệu từ 96% lên 99,5% để thấy P(Bệnh | +) nhảy vọt ra sao.",
+  "source": "bayes",
+  "related": "ch4_probability/06-monte-carlo-bayes",
+  "sources": [
+    {
+      "id": "bayes",
+      "label": "Công thức hậu nghiệm Bayes",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "bayes_posterior"
+    },
+    {
+      "id": "total",
+      "label": "Công thức xác suất đầy đủ",
+      "file": "src/mlmath/ch4.py",
+      "symbol": "total_probability"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_bayes_diagnostic"
+    }
+  ]
+}

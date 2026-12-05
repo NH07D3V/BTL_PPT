@@ -2,7 +2,7 @@
   "title": "Bước sai phân nhỏ đến đâu?",
   "summary": "Đổi bước δ và so sai phân tiến với sai phân trung tâm trên thang log–log.",
   "chapter": 3,
-  "order": 2,
+  "order": 5,
   "aliases": ["ch3_matrix_calculus/03-finite-difference-error"],
   "runner": "finite_difference_error",
   "inputs": [

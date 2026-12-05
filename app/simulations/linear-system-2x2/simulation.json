@@ -1,0 +1,39 @@
+{
+  "title": "Hệ tuyến tính 2×2 & giao điểm",
+  "summary": "Sửa 6 hệ số aᵢⱼ, bᵢ để chuyển giữa nghiệm duy nhất, vô nghiệm và vô số nghiệm kèm đồ thị hai đường thẳng.",
+  "chapter": 1,
+  "order": 2,
+  "runner": "sim_linear_system_2x2",
+  "inputs": [
+    {"id": "a11", "label": "a₁₁", "type": "number", "default": 2, "min": -20, "max": 20},
+    {"id": "a12", "label": "a₁₂", "type": "number", "default": 1, "min": -20, "max": 20},
+    {"id": "b1", "label": "b₁", "type": "number", "default": 5, "min": -50, "max": 50},
+    {"id": "a21", "label": "a₂₁", "type": "number", "default": 1, "min": -20, "max": 20},
+    {"id": "a22", "label": "a₂₂", "type": "number", "default": -1, "min": -20, "max": 20},
+    {"id": "b2", "label": "b₂", "type": "number", "default": 1, "min": -50, "max": 50}
+  ],
+  "question": "Mối liên hệ giữa vị trí tương đối của hai đường thẳng và định lý Kronecker–Capelli (hạng A vs hạng [A|b]) là gì?",
+  "observation": "Thử đặt hàng 2 là (4; 2; 7) để thấy hai đường song song (vô nghiệm), hoặc (4; 2; 10) để thấy hai đường trùng nhau (vô số nghiệm).",
+  "source": "solver",
+  "related": "ch1_linear_algebra/05-linear-systems",
+  "sources": [
+    {
+      "id": "solver",
+      "label": "Giải hệ bằng Gauss–Jordan",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "solve_linear_gj"
+    },
+    {
+      "id": "rref",
+      "label": "Khử RREF",
+      "file": "src/mlmath/ch1.py",
+      "symbol": "rref"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_linear_system_2x2"
+    }
+  ]
+}

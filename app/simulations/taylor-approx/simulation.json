@@ -1,0 +1,47 @@
+{
+  "title": "Xấp xỉ Taylor bậc 1 & bậc 2",
+  "summary": "Chọn hàm, đổi điểm khai triển x₀ và bước lệch Δx để so sánh đường tiếp tuyến T₁ và parabol T₂.",
+  "chapter": 3,
+  "order": 6,
+  "runner": "sim_taylor_approx",
+  "inputs": [
+    {
+      "id": "fn",
+      "label": "Hàm f(x)",
+      "type": "select",
+      "default": "exp",
+      "options": [
+        {"value": "exp", "label": "eˣ"},
+        {"value": "sin", "label": "sin(x)"},
+        {"value": "poly", "label": "x³ − 2x"},
+        {"value": "log", "label": "ln(1 + x²)"}
+      ]
+    },
+    {"id": "x0", "label": "Điểm khai triển x₀", "type": "number", "default": 0.5, "min": -3, "max": 3},
+    {"id": "dx", "label": "Độ lệch Δx", "type": "number", "default": 0.8, "min": -2.5, "max": 2.5}
+  ],
+  "question": "Khi thu nhỏ Δx đi một nửa, sai số của Taylor bậc 1 và bậc 2 co lại theo tốc độ nào?",
+  "observation": "Thử giảm Δx từ 1 xuống 0,5 rồi 0,25: sai số |f − T₁| giảm ~4 lần mỗi nấc, còn |f − T₂| giảm ~8 lần.",
+  "source": "t2",
+  "related": "ch3_matrix_calculus/01-gradient-hessian",
+  "sources": [
+    {
+      "id": "t1",
+      "label": "Xấp xỉ Taylor bậc 1",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "taylor_first_order"
+    },
+    {
+      "id": "t2",
+      "label": "Xấp xỉ Taylor bậc 2",
+      "file": "src/mlmath/ch3.py",
+      "symbol": "taylor_second_order"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_taylor_approx"
+    }
+  ]
+}

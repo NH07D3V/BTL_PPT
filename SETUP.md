@@ -6,7 +6,7 @@ Tài liệu này hướng dẫn cài đặt môi trường, chạy nhanh ứng d
 
 ## 1. Xem trực tuyến trên GitHub Pages (Không cần cài đặt)
 
-Ứng dụng web đầy đủ (40 bài toán, 4 mô phỏng tương tác kéo thả trực tiếp, Kho tàng 32 thuật toán + xem mã nguồn, nền ThreeUI `Interface Lines`) được xuất bản tự động lên nhánh `gh-pages` qua workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml):
+Ứng dụng web đầy đủ (40 bài toán, 12 mô phỏng tương tác sửa số trực tiếp trên đủ 6 chương, Kho tàng 32 thuật toán + xem mã nguồn, nền ThreeUI `Interface Lines`) được xuất bản tự động lên nhánh `gh-pages` qua workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml):
 
 - **Địa chỉ web:** https://nh07d3v.github.io/BTL_PPT/
 - **Cách kích hoạt 1 lần trên GitHub** (nếu repo chưa bật Pages): vào **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)` → Save**.
@@ -120,11 +120,13 @@ Hoặc chạy từng nhóm kiểm thử riêng:
 Sau khi mở **`http://127.0.0.1:8765`**, thanh điều hướng trên cùng gồm 3 khu vực:
 
 1. **Mục lục (`#chapter/...`)**: 40 bài toán trên 6 chương (đề mẫu bài giảng, bài tự đặt, thực nghiệm). Mỗi bài có tab **Đề bài**, **Lời giải** (chạy trực tiếp thuật toán với dữ liệu mẫu hoặc nhập số mới), **Mã nguồn** (trích đúng hàm Python theo AST) và nút **Trình chiếu**.
-2. **Mô phỏng (`#simulations`)**: 4 màn thí nghiệm trực quan tương tác:
-   - `Điểm gần nhất trên đảo` (kéo thả trực tiếp vị trí thuyền trên mặt phẳng).
-   - `Bước sai phân nhỏ đến đâu?` (thanh trượt log $\delta \in [10^{-16}, 10^{-1}]$).
-   - `95% có nghĩa là gì?` (sinh lô mẫu độ phủ khoảng Wald 10.000 lượt).
-   - `Cỡ mẫu ảnh hưởng thế nào?` (đối chiếu 5 phân phối lý thuyết).
+2. **Mô phỏng (`#simulations`)**: **12 màn thí nghiệm sửa số trực tiếp** phủ đều cả 6 chương (2 mô phỏng/chương), kèm bộ lọc theo chương và đồ thị SVG cập nhật tức thì:
+   - Chương I: `Ma trận theo tham số m` (tự chuyển $A^{-1}$ / RREF), `Hệ tuyến tính 2×2 & giao điểm`.
+   - Chương II: `Chuẩn ℓ_p & hình cầu đơn vị`, `Chéo hóa trực giao & Cholesky 2×2`.
+   - Chương III: `Bước sai phân nhỏ đến đâu?`, `Xấp xỉ Taylor bậc 1 & bậc 2`.
+   - Chương IV: `Cỡ mẫu ảnh hưởng thế nào?`, `Nghịch lý xét nghiệm y tế Bayes`.
+   - Chương V: `Điểm gần nhất trên đảo` (kéo thả trực tiếp), `Quỹ đạo Gradient Descent & Newton`.
+   - Chương VI: `95% có nghĩa là gì?` (Wald 10.000 lượt), `Hội tụ MAP Beta–Bernoulli về MLE`.
 3. **Kho tàng (`#vault`)**: tra cứu tập trung **32 mục** gồm thuật toán, công thức toán học và định lý nền tảng từ Chương I–VI và Pipeline C1. Hỗ trợ:
    - Tìm kiếm tức thì không phân biệt dấu tiếng Việt (theo tên, công thức, từ khóa, tên hàm).
    - Lọc theo chương (`I`–`VI`, `C1`) và theo loại (`Thuật toán`, `Công thức`, `Định lý`).

@@ -168,4 +168,18 @@ Mục tiêu 4 — Rà soát toàn bộ mã nguồn A–Z về logic và bổ sun
 - Bổ sung bộ giải phía trình duyệt trong `library.js` cho chế độ tĩnh (`STATIC_MODE`): chiếu Dykstra + Frank–Wolfe thời gian thực khi kéo thuyền ở `#simulation/boat`, lát cắt chính xác 10.000 lượt cho `#simulation/wald-coverage`, và bộ sinh mẫu + PMF/PDF cho cỡ mẫu tùy chỉnh ở `#simulation/sample-size`.
 - Thêm workflow tự động `.github/workflows/deploy-pages.yml` để mỗi lần push lên `main` tự động build và xuất bản nhánh `gh-pages`, đồng thời bổ sung test đóng gói tĩnh trong `tests/test_app.py`.
 
+## Web-03 — Mở rộng Phòng thí nghiệm Mô phỏng từ 4 lên 12 demo sửa số trực tiếp (đủ 6 chương)
+
+- **Bổ sung 8 mô phỏng tương tác mới** (2 mô phỏng/chương cho toàn bộ Chương I–VI) trong `app/simulations/`, `app/runners.py` và bộ giải phía trình duyệt `app/static/static-solvers.js` (chạy tức thì không cần server trên GitHub Pages):
+  1. `matrix-param` (Ch1): sửa tham số $m$ và hệ số nhân $s$, tự chuyển giữa nghịch đảo $A^{-1}(m)$ và RREF khi suy biến ($m=1, -2$).
+  2. `linear-system-2x2` (Ch1): sửa 6 hệ số $a_{ij}, b_i$, vẽ trực tiếp hai đường thẳng, giao điểm và RREF.
+  3. `norm-balls` (Ch2): sửa bậc $p \in [1, 20]$ và tọa độ $(x_1, x_2)$, xem hình cầu đơn vị biến dạng từ hình thoi sang hình tròn và hình vuông.
+  4. `eigen-2x2` (Ch2): sửa ma trận đối xứng $2\times 2$ và số mũ $k$, vẽ elip biến dạng + 2 trục vector riêng trực giao, tiêu chuẩn Sylvester, Cholesky $L$ và $A^k$.
+  5. `taylor-approx` (Ch3): chọn 4 hàm ($e^x, \sin x, x^3-2x, \ln(1+x^2)$), sửa $x_0, \Delta x$, so đồ thị $f$ với tiếp tuyến $T_1$ và parabol $T_2$.
+  6. `bayes-diagnostic` (Ch4): sửa tỷ lệ mắc bệnh, độ nhạy, độ đặc hiệu để khảo sát nghịch lý dương tính giả Bayes và bảng phân rã 10.000 người.
+  7. `gd-contour` (Ch5): sửa bước học $\eta$, momentum $\gamma$, độ lệch trục $A_{11}$ và điểm xuất phát $x_0$, so quỹ đạo GD cố định / Momentum / Armijo / Newton trên đường đồng mức elip (bắt phân kỳ an toàn không tràn JSON).
+  8. `map-vs-mle` (Ch6): sửa $n, m, \alpha, \beta$, vẽ mật độ tiên nghiệm & hậu nghiệm Beta cùng vạch MLE/MAP và bảng hội tụ theo cỡ mẫu.
+- Bổ sung bộ lọc theo chương trên trang `#simulations`, 2 bộ dựng đồ thị SVG dùng chung (`renderPlanePlot`, `renderCurvePlot`) trong `library.js`, liên kết thẳng từ thẻ **Kho tàng** sang cả 12 mô phỏng và kiểm thử toàn bộ 12 mô phỏng + ca biên trong `tests/test_app.py` (đạt **144/144 test PASSED**).
+
+
 

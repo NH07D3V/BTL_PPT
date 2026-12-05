@@ -22,6 +22,7 @@ STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": (STATIC / "index.html", "text/html; charset=utf-8"),
     "/library.css": (STATIC / "library.css", "text/css; charset=utf-8"),
+    "/static-solvers.js": (STATIC / "static-solvers.js", "text/javascript; charset=utf-8"),
     "/library.js": (STATIC / "library.js", "text/javascript; charset=utf-8"),
     "/threeui/threeui.css": (STATIC / "threeui" / "threeui.css", "text/css; charset=utf-8"),
     "/threeui/constellation-field.js": (

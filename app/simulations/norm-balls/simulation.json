@@ -1,0 +1,36 @@
+{
+  "title": "Chuẩn ℓ_p & hình cầu đơn vị",
+  "summary": "Đổi bậc chuẩn p và tọa độ vector (x₁; x₂) để xem hình cầu đơn vị biến dạng từ hình thoi sang hình tròn và hình vuông.",
+  "chapter": 2,
+  "order": 3,
+  "runner": "sim_norm_balls",
+  "inputs": [
+    {"id": "p", "label": "Bậc chuẩn p", "type": "number", "default": 2, "min": 1, "max": 20},
+    {"id": "x1", "label": "Thành phần x₁", "type": "number", "default": 0.8, "min": -5, "max": 5},
+    {"id": "x2", "label": "Thành phần x₂", "type": "number", "default": 0.7, "min": -5, "max": 5}
+  ],
+  "question": "Cùng một điểm (0,8; 0,7) có thể nằm ngoài hình cầu đơn vị ℓ₁ nhưng lại nằm trong hình cầu đơn vị ℓ₄ hay không?",
+  "observation": "Thử đổi p lần lượt thành 1, 2, 4 và 20 trên cùng vector (0,8; 0,7) để thấy chuẩn ‖x‖_p giảm dần về ‖x‖∞ = 0,8.",
+  "source": "norm_p",
+  "related": "ch2_vector_spaces/01-gram-schmidt",
+  "sources": [
+    {
+      "id": "norm_p",
+      "label": "Chuẩn ℓ_p chống tràn số",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "vec_norm_p"
+    },
+    {
+      "id": "norm_inf",
+      "label": "Chuẩn vô cùng ℓ∞",
+      "file": "src/mlmath/ch2.py",
+      "symbol": "vec_norm_inf"
+    },
+    {
+      "id": "runner",
+      "label": "Bộ chạy mô phỏng",
+      "file": "app/runners.py",
+      "symbol": "sim_norm_balls"
+    }
+  ]
+}
