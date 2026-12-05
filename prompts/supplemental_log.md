@@ -106,3 +106,56 @@ Chỉ sửa chapters/ch6_estimation/spec.md, chapters/ch6_estimation/src/exercis
 
 - Agent triển khai trên bản sao của commit `b141375` và sửa đúng bốn tệp đã giao. Trợ lý điều phối kiểm chứng độc lập bằng tổng các xác suất nhị thức và đối chiếu số lần phủ ở cả ba hướng. Kết quả khớp 9482, 9558 và 9379 trên 10.000 lần.
 - Bản do agent triển khai được đưa vào checkout BTL sau khi đối chiếu. 22/22 test Chương 6 đạt, gồm 5 ca bổ sung. Toàn repo đạt 131/131 test ngoài sandbox Windows.
+
+## Web-01 — Giao diện ThreeUI Interface Lines, Kho tàng thuật toán, Setup 1-click & Rà soát logic toàn repo A–Z
+
+**Prompt kỹ thuật tổng hợp (lưu nhật ký phiên làm việc)**
+
+```text
+Vai trò: kỹ sư phần mềm & trợ giảng lập trình Toán cho Máy học (Python/NumPy/Web). Làm việc trong kho mã BTL_PPT, tuân thủ nghiêm ngặt flow/RULES.md và bảo toàn toàn bộ 40 bài học, 4 mô phỏng và 131 kiểm thử hiện có.
+
+Mục tiêu 1 — Tích hợp nền ThreeUI ConstellationField (variant="interface-lines", mode="dark") từ đúng mã nguồn đăng ký (SHA-256 1920ad4fe34f) và đồng bộ toàn bộ thẩm mỹ giao diện web:
+- Lưu nguyên bản 3 tệp đăng ký trong app/static/threeui/ (NeuformBatchEffects.tsx, sources/interface-lines.html, threeui.css) và cổng runtime vanilla-JS constellation-field.js giữ đúng props cấu hình (speed/size/length/density/opacity/saturation/brightness=1.00, hue=0, mode="dark"), cập nhật CSP và tuyến tĩnh trong app/server.py.
+- Chỉnh library.css và library.js sang ngôn ngữ carbon đơn sắc trung tính (#050505 + kính tối mờ + viền hairline góc sắc 2–3px), bỏ sắc xanh navy/cyan lệch tông, mở thoáng phần tiêu đề không đóng hộp đè nền, gom metadata card mô phỏng về 1 dòng trên (01 · Chương V + ↗), neo chân trang sát đáy viewport và đảm bảo bảng 5 cột Chương V không bị cắt cột TRẠNG THÁI.
+
+Mục tiêu 2 — Bổ sung Kho tàng thuật toán & công thức (#vault) trên ứng dụng web:
+- Tạo app/vault.py tổng hợp toàn bộ 32 thuật toán, công thức toán học và định lý nền tảng đã cài trong mlmath (Chương I–VI) và integration/pipeline.py (C1), kèm độ phức tạp, ghi chú ổn định số học, danh sách hàm Python thực tế và liên kết trực tiếp tới bài học/mô phỏng tương ứng.
+- Mở API GET /api/vault và GET /api/source?file=...&symbol=... (tái sử dụng read_source có whitelist thư mục chống path traversal) để nhấn tên hàm mở ngay mã nguồn Python trực tiếp trong thẻ.
+- Thêm tab "Kho tàng" trên thanh điều hướng với tìm kiếm không phân biệt dấu tiếng Việt, lọc theo chương (I–VI, C1) và theo loại (Thuật toán / Công thức / Định lý).
+
+Mục tiêu 3 — Bổ sung bộ khởi chạy 1-click và tài liệu cài đặt:
+- Viết run_web.bat cho Windows tự tạo .venv nếu chưa có, tự kiểm tra/cài thư viện còn thiếu (gồm cvxopt và -e .), thiết lập OPENBLAS_NUM_THREADS=1, tránh lỗi trùng cổng nếu máy chủ đã chạy và mở trình duyệt tự động qua cờ --open trong app/server.py.
+- Viết SETUP.md chi tiết cho Windows/macOS/Linux kèm bảng xử lý sự cố và cập nhật README.md, app/chapters.json.
+
+Mục tiêu 4 — Rà soát toàn bộ mã nguồn A–Z về logic và bổ sung kiểm thử hồi quy:
+- Rà soát src/mlmath/ (ch1–ch6, pilot, utils), chapters/*/src/exercises.py, integration/pipeline.py, notebooks/visualizations.py, app/server.py, app/runners.py và app/static/library.js.
+- Sửa dứt điểm các lỗi logic / ca biên phát hiện được mà không vi phạm đặc tả hay luật cấm API, thêm tests/test_app.py và tests/test_audit_logic.py, chạy toàn bộ pytest và kiểm chứng trực tiếp trên trình duyệt trước khi ghi log và push lên main.
+```
+
+**Các lỗi logic & thiếu sót thực tế phát hiện trong đợt rà soát A–Z**
+
+1. **`src/mlmath/ch4.py` — Lỗ hổng kiểm tra đầu vào & tính trung vị:**
+   - `binomial_cdf(k, n, p)` và `poisson_cdf(k, lam)` trả sớm `0.0` hoặc `1.0` trước khi kiểm tra `p ∈ [0, 1]` và `lam >= 0` (ví dụ `binomial_cdf(-1, 10, -0.5)` trước đây không báo lỗi).
+   - Các tham số vô hướng (`p`, `lam`, `a`, `b`, `mu`, `sigma`, `alpha`, `mean_nonneg`, `var`, `eps`) không kiểm tra `math.isfinite`, khiến `NaN`/`Inf` lọt qua phép so sánh `< 0` hoặc `<= 0`.
+   - `hypergeometric_pmf` ép `int(k)` âm thầm cắt cụt số thực/boolean thay vì yêu cầu số nguyên như `binomial_pmf`.
+   - `discrete_summary` khi `cdf[idx] == 0.5` lấy trung bình với `vals_s[idx + 1]` kể cả khi phần tử đó có xác suất bằng `0.0`; đã lọc các điểm có `p > 0` trước khi tính trung vị.
+2. **`src/mlmath/ch5.py` — Nguy cơ lặp vô hạn & bất đối xứng KKT:**
+   - `gradient_descent` chưa kiểm tra `0 < alpha < 1` và `0 < beta < 1` khi bật `backtracking=True` (truyền `beta >= 1` sẽ gây vòng lặp vô hạn), đồng thời `newton_method` và `nearest_point_polytope` (nhánh Dykstra/Frank–Wolfe) chưa chặn `max_iter < 1` hoặc `tol` là `NaN`/không dương.
+   - `verify_lp_constraints` âm thầm bỏ qua ràng buộc nếu người gọi truyền `A_ub` mà thiếu `b_ub` (hoặc `A_eq` thiếu `b_eq`); đã bổ sung kiểm tra đối xứng bắt buộc.
+   - `lagrange_quadratic_equality` dùng trực tiếp `Q` thay vì đối xứng hóa `0.5 * (Q + Q^T)` khi lập ma trận KKT cho mục tiêu `0.5 x^T Q x + c^T x`.
+3. **`src/mlmath/ch6.py` — Sai lệch hợp đồng docstring & chặn kiểu:**
+   - `ci_variance` ghi trong docstring sẽ ném `ValueError` khi phương sai mẫu bằng 0 nhưng mã thực tế lại trả `(0.0, 0.0)`; đã bổ sung kiểm tra `s2_unbiased <= 0.0`.
+   - Bổ sung kiểm tra `isfinite` và kiểu số nguyên chặt cho `ci_mean_known_var`, `ci_proportion`, `mle_binomial`, `map_beta_bernoulli`, `GaussianGenerativeClassifier`.
+4. **`src/mlmath/ch2.py`, `src/mlmath/ch3.py` & `chapters/ch2_vector_spaces/src/exercises.py`:**
+   - `product_rule_grad` bổ sung kiểm tra `f_val.shape == g_val.shape` và kích thước khớp với `jac_f`, `jac_g`; `grad_ridge_loss`/`hess_ridge_loss`/`grad_logistic_loss` chặn `lam < 0` hoặc `NaN`/`Inf`.
+   - `eigenspace_basis`, `orthogonal_diagonalize`, `cholesky_decomp` đồng nhất kiểm tra `tol >= 0` hữu hạn; `self_posed_ml_pca` chặn `n < 2` và tránh chia 0 khi `total_var == 0`.
+5. **Ứng dụng web (`app/`) & Kho tàng (`#vault`):**
+   - Trước đợt này chưa có bộ kiểm thử tự động nào cho `app/` và mô tả 6 chương trong `app/chapters.json` vẫn giữ bản rút gọn thời MVP; đồng thời kiểm thử toàn vẹn mới (`tests/test_app.py`) đã bắt ngay 6 đường dẫn bài học lệch slug trong bản nháp đầu của `app/vault.py` trước khi phát hành.
+
+**Kết quả triển khai và kiểm chứng độc lập**
+
+- **Kiểm tra cú pháp & luật cấm API:** `node --check app/static/library.js` và `app/static/threeui/constellation-field.js` đạt; quét AST toàn bộ `src/mlmath/`, `chapters/*/src/` và `integration/pipeline.py` xác nhận **0** vi phạm (`@`, `.dot`, `.matmul`, `.einsum`, `.polyfit`, `.cov`, `.var`, `.linalg.*`).
+- **Kiểm tra toàn vẹn nội dung web:** 40/40 bài học và 4/4 mô phỏng chạy thành công và xuất JSON chặt (`allow_nan=False`), 32/32 mục Kho tàng xác thực tồn tại đủ hàm Python qua AST và liên kết bài học/mô phỏng hợp lệ.
+- **Kiểm thử tự động:** `OPENBLAS_NUM_THREADS=1 .\.venv\Scripts\pytest.exe -q` đạt **142/142 test PASSED** (`0 failed, 0 skipped`, gồm 6 test mới trong `tests/test_app.py` và 5 test hồi quy mới trong `tests/test_audit_logic.py`).
+- **Kiểm chứng trực tiếp trên trình duyệt (`http://127.0.0.1:8765`):** Đã kiểm tra `#chapter/ch5_optimization`, `#lesson/ch5_optimization/04-boat`, `#simulations` và `#vault` (lọc chương `V`, tìm kiếm `cholesky`, mở mã nguồn inline `ch1.det_triangular` trả `HTTP 200` từ `/api/source`, đối chiếu giao diện carbon hòa nền ThreeUI `Interface Lines`), **0 lỗi console và 0 lỗi mạng**.
+

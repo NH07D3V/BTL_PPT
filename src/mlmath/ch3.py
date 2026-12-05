@@ -288,8 +288,14 @@ def product_rule_grad(
     """Quy tắc tích cho h(x) = f(x)^T g(x): nabla h(x) = J_f(x)^T g(x) + J_g(x)^T f(x)."""
     vf = validate_vector(f_val, name="f_val")
     vg = validate_vector(g_val, name="g_val")
+    if vf.shape != vg.shape:
+        raise ValueError(f"f_val và g_val phải cùng chiều: {vf.shape} vs {vg.shape}.")
     jf = as_float_array(jac_f, ndim=2, name="jac_f")
     jg = as_float_array(jac_g, ndim=2, name="jac_g")
+    if jf.shape != jg.shape or jf.shape[0] != vf.shape[0]:
+        raise ValueError(
+            f"Kích thước jac_f {jf.shape} và jac_g {jg.shape} phải khớp chiều f/g ({vf.shape[0]})."
+        )
     term1 = mat_mul(mat_transpose(jf), vg.reshape(vg.shape[0], 1)).ravel()
     term2 = mat_mul(mat_transpose(jg), vf.reshape(vf.shape[0], 1)).ravel()
     return term1 + term2
@@ -330,6 +336,15 @@ def taylor_second_order(
     return float(f(vx0.copy())) + inner_product(g0, dx) + 0.5 * inner_product(dx, h_dx)
 
 
+def _validate_nonneg_finite(val: float, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
+        raise ValueError(f"Tham số {name} không hợp lệ: {val!r}.")
+    v = float(val)
+    if not np.isfinite(v) or v < 0.0:
+        raise ValueError(f"Tham số {name} phải hữu hạn và >= 0, nhận được: {v}.")
+    return v
+
+
 def grad_ridge_loss(
     X: ArrayLike,
     y: ArrayLike,
@@ -340,6 +355,7 @@ def grad_ridge_loss(
 
     Công thức: nabla_w L(w) = (2/n) X^T (Xw - y) + 2 * lam * w.
     """
+    lam_val = _validate_nonneg_finite(lam, "lam")
     mat_x = as_float_array(X, ndim=2, name="X")
     vy = validate_vector(y, name="y")
     vw = validate_vector(w, name="w")
@@ -348,7 +364,7 @@ def grad_ridge_loss(
         raise ValueError("Kích thước X, y, w không tương thích.")
     pred = mat_mul(mat_x, vw.reshape(d, 1)).ravel()
     err = (pred - vy).reshape(n, 1)
-    return (2.0 / float(n)) * mat_mul(mat_transpose(mat_x), err).ravel() + 2.0 * float(lam) * vw
+    return (2.0 / float(n)) * mat_mul(mat_transpose(mat_x), err).ravel() + 2.0 * lam_val * vw
 
 
 def hess_ridge_loss(X: ArrayLike, lam: float = 0.0) -> NDArray[np.float64]:
@@ -356,10 +372,11 @@ def hess_ridge_loss(X: ArrayLike, lam: float = 0.0) -> NDArray[np.float64]:
 
     Công thức: H(w) = (2/n) X^T X + 2 * lam * I_d.
     """
+    lam_val = _validate_nonneg_finite(lam, "lam")
     mat_x = as_float_array(X, ndim=2, name="X")
     n, d = mat_x.shape
     xtx = mat_mul(mat_transpose(mat_x), mat_x)
-    return (2.0 / float(n)) * xtx + 2.0 * float(lam) * np.eye(d, dtype=np.float64)
+    return (2.0 / float(n)) * xtx + 2.0 * lam_val * np.eye(d, dtype=np.float64)
 
 
 def _stable_sigmoid(z: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -383,6 +400,7 @@ def grad_logistic_loss(
 
     Công thức: nabla_w L(w) = (1/n) X^T (sigmoid(Xw) - y) + lam * w.
     """
+    lam_val = _validate_nonneg_finite(lam, "lam")
     mat_x = as_float_array(X, ndim=2, name="X")
     vy = validate_vector(y, name="y")
     vw = validate_vector(w, name="w")
@@ -392,4 +410,4 @@ def grad_logistic_loss(
     logits = mat_mul(mat_x, vw.reshape(d, 1)).ravel()
     probs = _stable_sigmoid(logits)
     diff = (probs - vy).reshape(n, 1)
-    return (1.0 / float(n)) * mat_mul(mat_transpose(mat_x), diff).ravel() + float(lam) * vw
+    return (1.0 / float(n)) * mat_mul(mat_transpose(mat_x), diff).ravel() + lam_val * vw

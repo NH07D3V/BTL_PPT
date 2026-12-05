@@ -1,8 +1,8 @@
 [
-  {"id": "ch1_linear_algebra", "number": 1, "title": "Ma trận và định thức", "summary": "Nghịch đảo và hạng của ma trận."},
-  {"id": "ch2_vector_spaces", "number": 2, "title": "Không gian vector", "summary": "Trực chuẩn hóa và chéo hóa trực giao."},
-  {"id": "ch3_matrix_calculus", "number": 3, "title": "Giải tích ma trận", "summary": "Gradient, Hessian và quy tắc chuỗi."},
-  {"id": "ch4_probability", "number": 4, "title": "Xác suất", "summary": "Bayes và đối chiếu mẫu mô phỏng với phân phối lý thuyết."},
-  {"id": "ch5_optimization", "number": 5, "title": "Tối ưu hóa", "summary": "Quy hoạch tuyến tính, toàn phương và tối ưu cho mô hình học máy."},
-  {"id": "ch6_estimation", "number": 6, "title": "Ước lượng thống kê", "summary": "Hồi quy OLS và kiểm chứng MLE bằng tối ưu số."}
+  {"id": "ch1_linear_algebra", "number": 1, "title": "Ma trận và định thức", "summary": "Phép toán ma trận, định thức, RREF, nghịch đảo, hệ tuyến tính và phương trình chuẩn."},
+  {"id": "ch2_vector_spaces", "number": 2, "title": "Không gian vector", "summary": "Chuẩn, Gram–Schmidt, đổi cơ sở, ánh xạ tuyến tính, chéo hóa Jacobi, Cholesky và PCA."},
+  {"id": "ch3_matrix_calculus", "number": 3, "title": "Giải tích ma trận", "summary": "Sai phân số, bảng đạo hàm ma trận, quy tắc chuỗi–tích, Taylor, Ridge và Logistic."},
+  {"id": "ch4_probability", "number": 4, "title": "Xác suất", "summary": "Tổ hợp, Bayes, phân phối lý thuyết, sinh mẫu, danh mục 2D, Monte Carlo và Naive Bayes."},
+  {"id": "ch5_optimization", "number": 5, "title": "Tối ưu hóa", "summary": "Tính lồi, quy hoạch tuyến tính, vận tải, QP đa diện, Gradient Descent và Newton."},
+  {"id": "ch6_estimation", "number": 6, "title": "Ước lượng thống kê", "summary": "Đặc trưng mẫu, khoảng tin cậy, hồi quy OLS, MLE/MAP và phân loại sinh Gaussian."}
 ]

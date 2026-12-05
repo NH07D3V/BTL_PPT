@@ -92,13 +92,22 @@ def bayes_posterior(priors: ArrayLike, likelihoods: ArrayLike) -> NDArray[np.flo
 
 # --- Các phân phối xác suất tự cài ---
 
+def _validate_finite_float(val: float, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
+        raise ValueError(f"'{name}' phải là số thực hữu hạn, nhận được: {val!r}.")
+    v = float(val)
+    if not math.isfinite(v):
+        raise ValueError(f"'{name}' phải hữu hạn, nhận được: {val!r}.")
+    return v
+
+
 def binomial_pmf(k: int, n: int, p: float) -> float:
     """Hàm khối lượng xác suất phân phối nhị thức B(n, p) tính ổn định theo log-gamma."""
     n_int = _validate_nonneg_int(n, "n")
     if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
         raise ValueError(f"k phải là số nguyên, nhận được {k!r}.")
     k_int = int(k)
-    p_val = float(p)
+    p_val = _validate_finite_float(p, "p")
     if p_val < 0.0 or p_val > 1.0:
         raise ValueError(f"Xác suất p phải thuộc [0, 1], nhận được {p_val}.")
     if k_int < 0 or k_int > n_int:
@@ -121,12 +130,16 @@ def binomial_pmf(k: int, n: int, p: float) -> float:
 def binomial_cdf(k: int, n: int, p: float) -> float:
     """Hàm phân phối tích lũy phân phối nhị thức B(n, p)."""
     n_int = _validate_nonneg_int(n, "n")
-    k_int = math.floor(float(k))
+    p_val = _validate_finite_float(p, "p")
+    if p_val < 0.0 or p_val > 1.0:
+        raise ValueError(f"Xác suất p phải thuộc [0, 1], nhận được {p_val}.")
+    k_val = _validate_finite_float(k, "k")
+    k_int = math.floor(k_val)
     if k_int < 0:
         return 0.0
     if k_int >= n_int:
         return 1.0
-    return float(min(1.0, sum(binomial_pmf(i, n_int, p) for i in range(k_int + 1))))
+    return float(min(1.0, sum(binomial_pmf(i, n_int, p_val) for i in range(k_int + 1))))
 
 
 def hypergeometric_pmf(k: int, N: int, K: int, n: int) -> float:
@@ -136,6 +149,8 @@ def hypergeometric_pmf(k: int, N: int, K: int, n: int) -> float:
     n_int = _validate_nonneg_int(n, "n")
     if K_int > N_int or n_int > N_int:
         raise ValueError("K và n không được lớn hơn N.")
+    if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
+        raise ValueError(f"k phải là số nguyên, nhận được {k!r}.")
     k_int = int(k)
     lo = max(0, n_int - (N_int - K_int))
     hi = min(n_int, K_int)
@@ -148,7 +163,7 @@ def hypergeometric_pmf(k: int, N: int, K: int, n: int) -> float:
 
 def poisson_pmf(k: int, lam: float) -> float:
     """Hàm khối lượng xác suất Poisson(lambda) trong log-space tránh tràn số."""
-    lam_val = float(lam)
+    lam_val = _validate_finite_float(lam, "lam")
     if lam_val < 0.0:
         raise ValueError(f"Tham số lambda phải >= 0, nhận được {lam_val}.")
     if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
@@ -163,14 +178,19 @@ def poisson_pmf(k: int, lam: float) -> float:
 
 def poisson_cdf(k: int, lam: float) -> float:
     """Hàm phân phối tích lũy Poisson(lambda)."""
-    k_int = math.floor(float(k))
+    lam_val = _validate_finite_float(lam, "lam")
+    if lam_val < 0.0:
+        raise ValueError(f"Tham số lambda phải >= 0, nhận được {lam_val}.")
+    k_val = _validate_finite_float(k, "k")
+    k_int = math.floor(k_val)
     if k_int < 0:
         return 0.0
-    return float(min(1.0, sum(poisson_pmf(i, lam) for i in range(k_int + 1))))
+    return float(min(1.0, sum(poisson_pmf(i, lam_val) for i in range(k_int + 1))))
 
 
 def _validate_uniform_bounds(a: float, b: float) -> tuple[float, float]:
-    a_val, b_val = float(a), float(b)
+    a_val = _validate_finite_float(a, "a")
+    b_val = _validate_finite_float(b, "b")
     if b_val <= a_val:
         raise ValueError(f"Phải có b > a, nhận được a={a_val}, b={b_val}.")
     return a_val, b_val
@@ -209,7 +229,7 @@ def sample_uniform(
 
 def exponential_pdf(x: ArrayLike, lam: float) -> NDArray[np.float64]:
     """Hàm mật độ phân phối mũ Exp(lambda) (lam > 0 là tham số rate)."""
-    lam_val = float(lam)
+    lam_val = _validate_finite_float(lam, "lam")
     if lam_val <= 0.0:
         raise ValueError(f"Tham số rate lam phải > 0, nhận được {lam_val}.")
     arr = as_float_array(x, name="x")
@@ -218,7 +238,7 @@ def exponential_pdf(x: ArrayLike, lam: float) -> NDArray[np.float64]:
 
 def exponential_cdf(x: ArrayLike, lam: float) -> NDArray[np.float64]:
     """Hàm phân phối tích lũy Exp(lambda)."""
-    lam_val = float(lam)
+    lam_val = _validate_finite_float(lam, "lam")
     if lam_val <= 0.0:
         raise ValueError(f"Tham số rate lam phải > 0, nhận được {lam_val}.")
     arr = as_float_array(x, name="x")
@@ -231,7 +251,7 @@ def sample_exponential(
     rng: np.random.Generator | None = None,
 ) -> NDArray[np.float64]:
     """Sinh mẫu Exp(lambda) bằng biến đổi ngược X = -ln(1 - U) / lambda."""
-    lam_val = float(lam)
+    lam_val = _validate_finite_float(lam, "lam")
     if lam_val <= 0.0:
         raise ValueError(f"Tham số rate lam phải > 0, nhận được {lam_val}.")
     n_int = _validate_nonneg_int(size, "size")
@@ -249,11 +269,12 @@ def normal_pdf(
     sigma: float = 1.0,
 ) -> NDArray[np.float64]:
     """Hàm mật độ phân phối chuẩn N(mu, sigma^2)."""
-    sig = float(sigma)
+    mu_val = _validate_finite_float(mu, "mu")
+    sig = _validate_finite_float(sigma, "sigma")
     if sig <= 0.0:
         raise ValueError(f"Độ lệch chuẩn sigma phải > 0, nhận được {sig}.")
     arr = as_float_array(x, name="x")
-    z = (arr - float(mu)) / sig
+    z = (arr - mu_val) / sig
     coeff = 1.0 / (sig * math.sqrt(2.0 * math.pi))
     return (coeff * np.exp(-0.5 * z * z)).astype(np.float64)
 
@@ -264,11 +285,12 @@ def normal_cdf(
     sigma: float = 1.0,
 ) -> NDArray[np.float64]:
     """Hàm phân phối tích lũy N(mu, sigma^2) dùng math.erf (không dùng scipy.stats)."""
-    sig = float(sigma)
+    mu_val = _validate_finite_float(mu, "mu")
+    sig = _validate_finite_float(sigma, "sigma")
     if sig <= 0.0:
         raise ValueError(f"Độ lệch chuẩn sigma phải > 0, nhận được {sig}.")
     arr = as_float_array(x, name="x")
-    z = (arr - float(mu)) / (sig * math.sqrt(2.0))
+    z = (arr - mu_val) / (sig * math.sqrt(2.0))
     erf_vec = np.vectorize(math.erf, otypes=[np.float64])
     return (0.5 * (1.0 + erf_vec(z))).astype(np.float64)
 
@@ -290,12 +312,15 @@ def discrete_summary(values: ArrayLike, probs: ArrayLike) -> dict[str, float]:
     dx = float(np.sum(((vals_s - ex) ** 2) * p_s))
     mode_val = float(vals_s[int(np.argmax(p_s))])
 
-    cdf = np.cumsum(p_s)
+    pos_mask = p_s > 0.0
+    vals_pos = vals_s[pos_mask]
+    p_pos = p_s[pos_mask]
+    cdf = np.cumsum(p_pos)
     idx = int(np.searchsorted(cdf, 0.5 - 1e-12))
-    if abs(float(cdf[idx]) - 0.5) < 1e-12 and idx + 1 < len(vals_s):
-        med_val = 0.5 * float(vals_s[idx] + vals_s[idx + 1])
+    if abs(float(cdf[idx]) - 0.5) < 1e-12 and idx + 1 < len(vals_pos):
+        med_val = 0.5 * float(vals_pos[idx] + vals_pos[idx + 1])
     else:
-        med_val = float(vals_s[idx])
+        med_val = float(vals_pos[idx])
 
     return {
         "mean": ex,
@@ -362,8 +387,8 @@ def joint_discrete_analysis(
 
 def markov_bound(mean_nonneg: float, a: float) -> float:
     """Cận trên bất đẳng thức Markov P(X >= a) <= E[X] / a (với X >= 0, a > 0)."""
-    ex = float(mean_nonneg)
-    a_val = float(a)
+    ex = _validate_finite_float(mean_nonneg, "mean_nonneg")
+    a_val = _validate_finite_float(a, "a")
     if ex < 0.0 or a_val <= 0.0:
         raise ValueError("Markov yêu cầu E[X] >= 0 và a > 0.")
     return min(1.0, ex / a_val)
@@ -371,8 +396,8 @@ def markov_bound(mean_nonneg: float, a: float) -> float:
 
 def chebyshev_bound(var: float, eps: float) -> float:
     """Cận trên bất đẳng thức Chebyshev P(|X - mu| >= eps) <= Var(X) / eps^2."""
-    v = float(var)
-    e = float(eps)
+    v = _validate_finite_float(var, "var")
+    e = _validate_finite_float(eps, "eps")
     if v < 0.0 or e <= 0.0:
         raise ValueError("Chebyshev yêu cầu Var(X) >= 0 và eps > 0.")
     return min(1.0, v / (e * e))
@@ -411,9 +436,10 @@ class CategoricalNaiveBayes:
     """Bộ phân loại Naive Bayes rời rạc có làm trơn Laplace (bài ứng dụng ML Chương 4)."""
 
     def __init__(self, alpha: float = 1.0) -> None:
-        if alpha <= 0.0:
+        alpha_val = _validate_finite_float(alpha, "alpha")
+        if alpha_val <= 0.0:
             raise ValueError("Tham số làm trơn Laplace alpha phải > 0.")
-        self.alpha = float(alpha)
+        self.alpha = alpha_val
         self.classes_: NDArray[Any] | None = None
         self.class_log_prior_: NDArray[np.float64] | None = None
         self.feature_log_prob_: list[NDArray[np.float64]] = []

@@ -88,8 +88,10 @@ def self_posed_basic() -> dict[str, Any]:
 def self_posed_ml_pca(X: np.ndarray, k: int) -> dict[str, np.ndarray]:
     """Bài tự đặt 2.2 (Ứng dụng ML): PCA từ đầu bằng ma trận hiệp phương sai & chéo hóa trực giao."""
     X_arr = np.array(X, dtype=np.float64, copy=True)
+    if X_arr.ndim != 2 or X_arr.shape[0] < 2:
+        raise ValueError("Dữ liệu PCA X phải là ma trận 2D có ít nhất 2 mẫu (n >= 2).")
     n, d = X_arr.shape
-    if k < 1 or k > d:
+    if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1 or k > d:
         raise ValueError(f"Số thành phần chính k phải nằm trong [1, {d}], nhận được {k}.")
 
     mean = np.sum(X_arr, axis=0) / float(n)
@@ -99,13 +101,16 @@ def self_posed_ml_pca(X: np.ndarray, k: int) -> dict[str, np.ndarray]:
     components = np.array(P[:, :k], dtype=np.float64, copy=True)
     X_proj = mat_mul(X_centered, components)
     X_reconstructed = mat_mul(X_proj, mat_transpose(components)) + mean
-    total_var = float(np.sum(evals))
+    total_var = float(np.sum(np.maximum(evals, 0.0)))
+    explained_ratio = (
+        evals[:k] / total_var if total_var > 0.0 else np.zeros(k, dtype=np.float64)
+    )
     return {
         "mean": mean,
         "cov": cov,
         "components": components,
         "explained_variance": evals[:k],
-        "explained_variance_ratio": evals[:k] / total_var,
+        "explained_variance_ratio": explained_ratio,
         "X_proj": X_proj,
         "X_reconstructed": X_reconstructed,
     }

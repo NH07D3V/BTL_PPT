@@ -8,9 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 from pathlib import Path
-from urllib.parse import urlsplit
+import threading
+from urllib.parse import parse_qs, urlsplit
+import webbrowser
 
 from app.runners import RUNNERS
+from app.vault import load_vault
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAPTERS = ROOT / "chapters"
@@ -20,6 +23,15 @@ ASSETS = {
     "/": (STATIC / "index.html", "text/html; charset=utf-8"),
     "/library.css": (STATIC / "library.css", "text/css; charset=utf-8"),
     "/library.js": (STATIC / "library.js", "text/javascript; charset=utf-8"),
+    "/threeui/threeui.css": (STATIC / "threeui" / "threeui.css", "text/css; charset=utf-8"),
+    "/threeui/constellation-field.js": (
+        STATIC / "threeui" / "constellation-field.js",
+        "text/javascript; charset=utf-8",
+    ),
+    "/threeui/sources/interface-lines.html": (
+        STATIC / "threeui" / "sources" / "interface-lines.html",
+        "text/html; charset=utf-8",
+    ),
 }
 MAX_INPUT_BYTES = 2048
 
@@ -83,7 +95,13 @@ def find_simulation(simulation_id: str) -> tuple[dict, Path]:
 def read_source(reference: dict) -> dict:
     """Tìm hàm theo tên để mã hiển thị tự cập nhật khi số dòng thay đổi."""
     file = (ROOT / reference["file"]).resolve()
-    roots = (ROOT / "src" / "mlmath", CHAPTERS, ROOT / "tests", ROOT / "app" / "runners.py")
+    roots = (
+        ROOT / "src" / "mlmath",
+        CHAPTERS,
+        ROOT / "tests",
+        ROOT / "integration",
+        ROOT / "app" / "runners.py",
+    )
     if file.suffix != ".py" or not any(file.is_relative_to(base) for base in roots):
         raise ValueError(f"Đường dẫn mã nguồn không hợp lệ {reference['file']}")
     text = file.read_text(encoding="utf-8-sig")
@@ -131,7 +149,12 @@ class LibraryHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://code.iconify.design https://cdnjs.cloudflare.com; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: https://hoirqrkdgbmvpwutwuwj.supabase.co; "
+            "connect-src 'self' https://api.iconify.design; "
+            "object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
         )
         try:
             self.end_headers()
@@ -148,7 +171,8 @@ class LibraryHandler(BaseHTTPRequestHandler):
         )
 
     def do_GET(self) -> None:
-        path = urlsplit(self.path).path
+        parsed = urlsplit(self.path)
+        path = parsed.path
         if path in ASSETS:
             file, content_type = ASSETS[path]
             self.send_data(file.read_bytes(), content_type)
@@ -156,6 +180,13 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.serve_api(load_catalog)
         elif path == "/api/simulations":
             self.serve_api(load_simulations)
+        elif path == "/api/vault":
+            self.serve_api(load_vault)
+        elif path == "/api/source":
+            query = parse_qs(parsed.query)
+            file = (query.get("file") or [""])[0].strip()
+            symbol = (query.get("symbol") or [""])[0].strip()
+            self.serve_api(lambda: self.source_snippet(file, symbol))
         elif path.startswith("/api/simulations/"):
             self.serve_api(lambda: self.simulation_detail(path.removeprefix("/api/simulations/")))
         elif path.startswith("/api/lessons/"):
@@ -173,6 +204,14 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.serve_api(lambda: self.run_exercise(find_simulation(simulation_id)[0]))
         else:
             self.send_json({"error": "Không tìm thấy thao tác này."}, 404)
+
+    def source_snippet(self, file: str, symbol: str) -> dict:
+        if not file or not symbol:
+            raise InvalidInput("Thiếu tham số file hoặc symbol.")
+        try:
+            return read_source({"file": file, "symbol": symbol})
+        except ValueError as error:
+            raise KeyError(str(error)) from error
 
     def lesson_detail(self, lesson_id: str) -> dict:
         chapter, lesson, directory = find_lesson(lesson_id)
@@ -234,9 +273,13 @@ class LibraryHandler(BaseHTTPRequestHandler):
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--port", type=int, default=8765)
+    cli.add_argument("--open", action="store_true", help="Tự mở trình duyệt sau khi máy chủ sẵn sàng.")
     args = cli.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", args.port), LibraryHandler) as server:
-        print(f"Local http://127.0.0.1:{server.server_port}", flush=True)
+        url = f"http://127.0.0.1:{server.server_port}"
+        print(f"Local {url}", flush=True)
+        if args.open:
+            threading.Timer(0.35, webbrowser.open, args=[url]).start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:

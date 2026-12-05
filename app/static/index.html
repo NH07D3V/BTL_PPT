@@ -4,37 +4,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Đọc đề, xem lời giải và chạy các bài toán từ thư viện mlmath.">
-  <title>Thư viện bài toán · Toán cho Máy học</title>
+  <title>Toán cho Máy học · Thư viện bài toán</title>
+  <link rel="stylesheet" href="/threeui/threeui.css">
   <link rel="stylesheet" href="/library.css">
+  <script src="/threeui/constellation-field.js" defer></script>
   <script src="/library.js" defer></script>
 </head>
 <body>
+  <div class="shader-frame threeui-background" id="constellation-frame" aria-hidden="true"></div>
+  <div class="app-shell">
   <header class="topbar">
-    <a class="brand" href="#chapter/ch5_optimization"><span aria-hidden="true">∑</span>Toán cho Máy học</a>
+    <div class="masthead">
+      <a class="brand" href="#chapter/ch1_linear_algebra">Toán cho Máy học</a>
+      <p class="edition">Bài tập lớn · Nhóm 14 · Thư viện <span class="mono">mlmath</span></p>
+    </div>
     <nav class="primary-nav" aria-label="Nội dung chính">
-      <a id="library-nav" href="#chapter/ch5_optimization" aria-current="page">Thư viện bài toán</a>
+      <a id="library-nav" href="#chapter/ch1_linear_algebra" aria-current="page">Mục lục</a>
       <a id="simulation-nav" href="#simulations">Mô phỏng</a>
+      <a id="vault-nav" href="#vault">Kho tàng</a>
+      <button type="button" id="presentation" class="text-button" aria-pressed="false" hidden>Trình chiếu</button>
     </nav>
-    <button type="button" id="presentation" class="button quiet" aria-pressed="false" hidden>Trình chiếu</button>
   </header>
+
   <div class="layout">
     <nav class="sidebar" aria-label="Giáo trình">
-      <h2>Giáo trình</h2>
+      <h2>Mục lục</h2>
       <ol id="chapters"></ol>
+      <p class="sidebar-note">Mỗi bài gồm đề, lời giải, mã nguồn và có thể chạy lại trên dữ liệu mẫu.</p>
     </nav>
+
     <main id="main" class="main">
       <section id="catalog">
-        <header class="page-heading">
+        <header class="page-heading opener">
           <p class="breadcrumb" id="chapter-context">Thư viện bài toán</p>
           <h1 id="chapter-title" tabindex="-1">Thư viện bài toán</h1>
-          <p id="chapter-summary" class="subtitle" role="status">Đang đọc giáo trình…</p>
+          <p id="chapter-summary" class="subtitle deck" role="status">Đang đọc giáo trình…</p>
+          <p id="chapter-meta" class="chapter-meta"></p>
         </header>
         <div class="groups" id="lesson-list"></div>
       </section>
 
       <section id="simulation-catalog" hidden>
-        <header class="page-heading">
+        <header class="page-heading opener">
+          <p class="breadcrumb">Phòng thí nghiệm</p>
           <h1 id="simulation-heading" tabindex="-1">Mô phỏng</h1>
+          <p class="subtitle deck">Đổi tham số, kéo điểm trên hình và xem thuật toán trả lời ngay. Mỗi mô phỏng gắn với một bài trong giáo trình.</p>
           <p id="simulation-status" class="subtitle" role="status"></p>
         </header>
         <div id="simulation-list" class="simulation-list"></div>
@@ -60,7 +74,7 @@
       </article>
 
       <article id="lesson" hidden>
-        <a class="back" id="back-link" href="#chapter/ch5_optimization">Danh sách bài của chương</a>
+        <a class="back" id="back-link" href="#chapter/ch1_linear_algebra">Về mục lục chương</a>
         <header class="page-heading lesson-heading">
           <p class="breadcrumb" id="lesson-context"></p>
           <h1 id="lesson-title"></h1>
@@ -97,13 +111,38 @@
           <div class="source-toolbar">
             <label for="source-selector">Đoạn mã</label>
             <select id="source-selector"></select>
-            <a id="source-link" href="https://github.com/NH07D3V/BTL_PPT" target="_blank" rel="noopener noreferrer">Mở file trên GitHub</a>
+            <a id="source-link" href="https://github.com/NH07D3V/BTL_PPT" target="_blank" rel="noopener noreferrer">Mở trên GitHub</a>
           </div>
           <p id="source-path" class="source-path"></p>
           <pre tabindex="0" aria-label="Nội dung đoạn mã"><code id="source-code"></code></pre>
         </section>
       </article>
+
+      <section id="vault" hidden>
+        <header class="page-heading opener">
+          <p class="breadcrumb">Tài liệu tra cứu · Thư viện mlmath</p>
+          <h1 id="vault-heading" tabindex="-1">Kho tàng thuật toán &amp; công thức</h1>
+          <p class="subtitle deck">Tổng hợp toàn bộ thuật toán, công thức toán học và định lý nền tảng đã tự cài đặt từ Chương I đến Chương VI và Pipeline tích hợp C1. Chọn tên hàm để mở mã nguồn trực tiếp.</p>
+          <p id="vault-meta" class="chapter-meta"></p>
+        </header>
+        <div class="vault-toolbar" role="search" aria-label="Lọc kho tàng thuật toán">
+          <div class="vault-search-wrap">
+            <input type="search" id="vault-search" class="vault-search" placeholder="Tìm theo tên thuật toán, công thức, ký hiệu hoặc hàm (vd: Cholesky, Armijo, RREF, MLE)…" autocomplete="off">
+          </div>
+          <div class="vault-filter-row">
+            <div id="vault-chapters" class="vault-filters" role="group" aria-label="Lọc theo chương"></div>
+            <div id="vault-kinds" class="vault-filters" role="group" aria-label="Lọc theo loại mục"></div>
+          </div>
+        </div>
+        <p id="vault-status" class="subtitle vault-status" role="status"></p>
+        <div id="vault-grid" class="vault-grid"></div>
+      </section>
+
+      <footer class="colophon">
+        <p>Mã nguồn tại <a href="https://github.com/NH07D3V/BTL_PPT" target="_blank" rel="noopener noreferrer">NH07D3V/BTL_PPT</a>. Thuật toán tự cài bằng Python và NumPy, kiểm chứng bằng NumPy, SciPy và scikit-learn.</p>
+      </footer>
     </main>
+  </div>
   </div>
 </body>
 </html>

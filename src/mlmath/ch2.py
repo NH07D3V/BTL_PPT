@@ -364,6 +364,10 @@ def eigenspace_basis(
     tol: float = 1e-9,
 ) -> NDArray[np.float64]:
     """Tìm cơ sở của không gian riêng N_lambda = Ker(A - lambda * I)."""
+    if not np.isfinite(tol) or tol < 0:
+        raise ValueError(f"Ngưỡng tol phải hữu hạn và >= 0, nhận được: {tol}.")
+    if not np.isfinite(float(eigenvalue)):
+        raise ValueError(f"eigenvalue phải hữu hạn, nhận được: {eigenvalue}.")
     mat = validate_square_matrix(A, name="A")
     n = mat.shape[0]
     shifted = mat - float(eigenvalue) * np.eye(n, dtype=np.float64)
@@ -385,6 +389,8 @@ def orthogonal_diagonalize(
     Complexity:
         Time: O(n^3) mỗi sweep, xử lý tốt cả trường hợp có trị riêng bội.
     """
+    if not np.isfinite(tol) or tol < 0:
+        raise ValueError(f"Ngưỡng tol phải hữu hạn và >= 0, nhận được: {tol}.")
     mat = validate_square_matrix(A, name="A")
     if not np.allclose(mat, mat_transpose(mat), atol=1e-9):
         raise ValueError("Ma trận phải đối xứng thực mới chéo hóa trực giao được.")
@@ -486,6 +492,8 @@ def cholesky_decomp(A: ArrayLike, tol: float = 1e-12) -> NDArray[Any]:
     Complexity:
         Time: O(n^3), Space: O(n^2).
     """
+    if not np.isfinite(tol) or tol < 0:
+        raise ValueError(f"Ngưỡng tol phải hữu hạn và >= 0, nhận được: {tol}.")
     mat = validate_square_matrix(A, allow_complex=True, name="A")
     if not np.allclose(mat, mat_conjugate_transpose(mat), atol=1e-9):
         raise ValueError("Ma trận phải đối xứng thực hoặc Hermitian để khai triển Cholesky.")

@@ -19,15 +19,31 @@ from mlmath.utils import as_float_array, validate_vector
 _VALID_ALTERNATIVES = {"two-sided", "less", "greater"}
 
 
+def _validate_int_param(val: int, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, (int, np.integer)):
+        raise ValueError(f"'{name}' phải là số nguyên, nhận được: {val!r}.")
+    return int(val)
+
+
+def _validate_finite_float(val: float, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
+        raise ValueError(f"'{name}' phải là số thực hữu hạn, nhận được: {val!r}.")
+    v = float(val)
+    if not math.isfinite(v):
+        raise ValueError(f"'{name}' phải hữu hạn, nhận được: {val!r}.")
+    return v
+
+
 def _validate_confidence_and_alt(confidence: float, alternative: str) -> float:
     """Kiểm tra mức tin cậy gamma in (0, 1) và loại KTC ('two-sided', 'less', 'greater')."""
-    if not (0.0 < float(confidence) < 1.0):
+    conf = _validate_finite_float(confidence, "confidence")
+    if not (0.0 < conf < 1.0):
         raise ValueError(f"Mức tin cậy phải nằm trong (0, 1), nhận được: {confidence}.")
     if alternative not in _VALID_ALTERNATIVES:
         raise ValueError(
             f"alternative phải thuộc {_VALID_ALTERNATIVES}, nhận được: {alternative!r}."
         )
-    return 1.0 - float(confidence)
+    return 1.0 - conf
 
 
 def _chi2_quantile(df: float, q: float) -> float:
@@ -195,13 +211,14 @@ def ci_mean_known_var(
     Complexity:
         Time: O(n), Space: O(n).
     """
-    if float(sigma) <= 0.0:
+    sig = _validate_finite_float(sigma, "sigma")
+    if sig <= 0.0:
         raise ValueError(f"Độ lệch chuẩn sigma phải > 0, nhận được: {sigma}.")
     alpha = _validate_confidence_and_alt(confidence, alternative)
     vx = validate_vector(x, name="x")
     n = vx.shape[0]
     x_bar = sample_mean(vx)
-    se = float(sigma) / math.sqrt(float(n))
+    se = sig / math.sqrt(float(n))
 
     if alternative == "two-sided":
         z = float(ndtri(1.0 - 0.5 * alpha))
@@ -276,10 +293,12 @@ def ci_proportion(
         Time: O(1), Space: O(1).
     """
     alpha = _validate_confidence_and_alt(confidence, alternative)
-    if n <= 0 or successes < 0 or successes > n:
+    m_int = _validate_int_param(successes, "successes")
+    n_int = _validate_int_param(n, "n")
+    if n_int <= 0 or m_int < 0 or m_int > n_int:
         raise ValueError(f"Phải có n > 0 và 0 <= successes <= n, nhận được m={successes}, n={n}.")
-    p_hat = float(successes) / float(n)
-    se = math.sqrt(p_hat * (1.0 - p_hat) / float(n))
+    p_hat = float(m_int) / float(n_int)
+    se = math.sqrt(p_hat * (1.0 - p_hat) / float(n_int))
 
     if alternative == "two-sided":
         z = float(ndtri(1.0 - 0.5 * alpha))
@@ -319,6 +338,8 @@ def ci_variance(
     if n < 2:
         raise ValueError("Cần ít nhất 2 quan sát để tính khoảng tin cậy phương sai.")
     s2_unbiased = sample_variance(vx, unbiased=True)
+    if s2_unbiased <= 0.0:
+        raise ValueError("Phương sai mẫu bằng 0, không xác định được khoảng tin cậy dương cho sigma^2.")
     ss = float(n - 1) * s2_unbiased
     df = float(n - 1)
 
@@ -519,9 +540,11 @@ def mle_binomial(successes: int, n_trials: int) -> float:
     Complexity:
         Time: O(1), Space: O(1).
     """
-    if n_trials <= 0 or successes < 0 or successes > n_trials:
-        raise ValueError(f"Phải có n_trials > 0 và 0 <= successes <= n_trials.")
-    return float(successes) / float(n_trials)
+    m_int = _validate_int_param(successes, "successes")
+    n_int = _validate_int_param(n_trials, "n_trials")
+    if n_int <= 0 or m_int < 0 or m_int > n_int:
+        raise ValueError("Phải có n_trials > 0 và 0 <= successes <= n_trials.")
+    return float(m_int) / float(n_int)
 
 
 def mle_poisson(x: ArrayLike) -> float:
@@ -591,14 +614,18 @@ def map_beta_bernoulli(
     Complexity:
         Time: O(1), Space: O(1).
     """
-    if n < 0 or successes < 0 or successes > n:
+    m_int = _validate_int_param(successes, "successes")
+    n_int = _validate_int_param(n, "n")
+    a_val = _validate_finite_float(alpha, "alpha")
+    b_val = _validate_finite_float(beta, "beta")
+    if n_int < 0 or m_int < 0 or m_int > n_int:
         raise ValueError(f"Cần n >= 0 và 0 <= successes <= n, nhận được m={successes}, n={n}.")
-    if alpha <= 0.0 or beta <= 0.0:
+    if a_val <= 0.0 or b_val <= 0.0:
         raise ValueError(f"Tham số tiên nghiệm Beta alpha, beta phải > 0, nhận được ({alpha}, {beta}).")
-    denom = float(n) + float(alpha) + float(beta) - 2.0
+    denom = float(n_int) + a_val + b_val - 2.0
     if denom <= 0.0:
         raise ValueError("Mode MAP không xác định khi n + alpha + beta - 2 <= 0.")
-    raw = (float(successes) + float(alpha) - 1.0) / denom
+    raw = (float(m_int) + a_val - 1.0) / denom
     return float(min(1.0, max(0.0, raw)))
 
 
@@ -606,9 +633,10 @@ class GaussianGenerativeClassifier:
     """Bộ phân loại sinh Gaussian: ước lượng pi_k, mu_k, Lambda_k bằng MLE rồi dự đoán theo Bayes."""
 
     def __init__(self, reg_param: float = 1e-6) -> None:
-        if reg_param < 0.0:
+        reg_val = _validate_finite_float(reg_param, "reg_param")
+        if reg_val < 0.0:
             raise ValueError(f"reg_param phải >= 0, nhận được: {reg_param}.")
-        self.reg_param = float(reg_param)
+        self.reg_param = reg_val
         self.classes_: NDArray[Any] | None = None
         self.priors_: list[float] = []
         self.means_: list[NDArray[np.float64]] = []

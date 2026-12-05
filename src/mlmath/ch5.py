@@ -113,6 +113,12 @@ def verify_lp_constraints(
     nonneg: bool = True,
 ) -> bool:
     """Kiểm tra nghiệm x thỏa mọi ràng buộc A_ub x <= b_ub, A_eq x = b_eq và x >= 0."""
+    if not np.isfinite(tol) or tol < 0.0:
+        raise ValueError(f"Ngưỡng tol phải hữu hạn và >= 0, nhận được: {tol}.")
+    if (A_ub is None) != (b_ub is None):
+        raise ValueError("A_ub và b_ub phải cùng được truyền hoặc cùng là None.")
+    if (A_eq is None) != (b_eq is None):
+        raise ValueError("A_eq và b_eq phải cùng được truyền hoặc cùng là None.")
     vx = validate_vector(x, name="x")
     if nonneg and np.any(vx < -tol):
         return False
@@ -200,12 +206,25 @@ def gradient_descent(
     tol: float = 1e-6,
 ) -> dict[str, Any]:
     """Thuật toán Gradient Descent (hỗ trợ constant/decaying step, backtracking line search, momentum)."""
-    if lr <= 0.0 or max_iter < 1 or tol <= 0.0:
-        raise ValueError("Tham số lr, max_iter, tol phải dương.")
+    if (
+        not np.isfinite(lr)
+        or lr <= 0.0
+        or isinstance(max_iter, bool)
+        or not isinstance(max_iter, (int, np.integer))
+        or max_iter < 1
+        or not np.isfinite(tol)
+        or tol <= 0.0
+    ):
+        raise ValueError("Tham số lr, max_iter, tol phải hữu hạn và dương.")
     if schedule not in {"constant", "decay"}:
         raise ValueError("schedule phải là 'constant' hoặc 'decay'.")
-    if not (0.0 <= momentum < 1.0):
-        raise ValueError("momentum phải thuộc [0, 1).")
+    if not np.isfinite(momentum) or not (0.0 <= momentum < 1.0):
+        raise ValueError("momentum phải hữu hạn và thuộc [0, 1).")
+    if backtracking:
+        if not np.isfinite(alpha) or not (0.0 < alpha < 1.0):
+            raise ValueError("alpha của backtracking Armijo phải thuộc (0, 1).")
+        if not np.isfinite(beta) or not (0.0 < beta < 1.0):
+            raise ValueError("beta của backtracking phải thuộc (0, 1) để tránh lặp vô hạn.")
 
     x = validate_vector(x0, name="x0")
     v = np.zeros_like(x)
@@ -278,6 +297,14 @@ def newton_method(
     tol: float = 1e-8,
 ) -> dict[str, Any]:
     """Phương pháp Newton x_{k+1} = x_k - H(x_k)^{-1} grad(x_k) dùng `solve_linear_gj` (Ch1)."""
+    if (
+        isinstance(max_iter, bool)
+        or not isinstance(max_iter, (int, np.integer))
+        or max_iter < 1
+        or not np.isfinite(tol)
+        or tol <= 0.0
+    ):
+        raise ValueError("Tham số max_iter phải nguyên >= 1 và tol phải hữu hạn, dương.")
     x = validate_vector(x0, name="x0")
     history_x: list[NDArray[np.float64]] = [x.copy()]
     history_f: list[float] = [float(f(x.copy()))]
@@ -337,7 +364,8 @@ def lagrange_quadratic_equality(
     if vc.shape[0] != n or mat_a.shape[1] != n or vb.shape[0] != m:
         raise ValueError("Kích thước Q, c, A, b không tương thích trong hệ KKT.")
 
-    top = np.hstack([mat_q, mat_transpose(mat_a)])
+    q_sym = 0.5 * (mat_q + mat_transpose(mat_q))
+    top = np.hstack([q_sym, mat_transpose(mat_a)])
     bottom = np.hstack([mat_a, np.zeros((m, m), dtype=np.float64)])
     kkt = np.vstack([top, bottom])
     rhs = np.concatenate([-vc, vb])
@@ -382,6 +410,14 @@ def nearest_point_polytope(
     m, d = mat_g.shape
     if vx0.shape[0] != d or vh.shape[0] != m:
         raise ValueError("Kích thước x0, G, h không tương thích.")
+    if (
+        isinstance(max_iter, bool)
+        or not isinstance(max_iter, (int, np.integer))
+        or max_iter < 1
+        or not np.isfinite(tol)
+        or tol <= 0.0
+    ):
+        raise ValueError("Tham số max_iter phải nguyên >= 1 và tol phải hữu hạn, dương.")
 
     if method == "cvxopt":
         from cvxopt import matrix, solvers

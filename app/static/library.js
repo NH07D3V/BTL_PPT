@@ -12,6 +12,15 @@ const repository = "https://github.com/NH07D3V/BTL_PPT/blob/main/";
 let chapters = [];
 let simulations = [];
 let simulationError = "";
+let vaultData = {counts: null, items: []};
+let vaultError = "";
+const vaultState = {query: "", chapter: "all", kind: "all"};
+const sourceCache = new Map();
+const vaultKindLabels = {all: "Tất cả", algorithm: "Thuật toán", formula: "Công thức", theorem: "Định lý"};
+const vaultChapterOptions = [
+  ["all", "Tất cả"], ["1", "I"], ["2", "II"], ["3", "III"],
+  ["4", "IV"], ["5", "V"], ["6", "VI"], ["C1", "C1"],
+];
 let lesson = null;
 let simulation = null;
 let routeVersion = 0;
@@ -59,11 +68,26 @@ function simulationEndpoint(id) {
   return "/api/simulations/" + encodeURIComponent(id);
 }
 
-function markArea(isSimulation) {
-  document.body.classList.toggle("simulating", isSimulation);
-  byId("library-nav").toggleAttribute("aria-current", !isSimulation);
-  byId("simulation-nav").toggleAttribute("aria-current", isSimulation);
-  byId(isSimulation ? "simulation-nav" : "library-nav").setAttribute("aria-current", "page");
+function markArea(area) {
+  const active = typeof area === "boolean" ? (area ? "simulation" : "library") : area;
+  document.body.classList.toggle("simulating", active !== "library");
+  const navMap = {library: "library-nav", simulation: "simulation-nav", vault: "vault-nav"};
+  for (const [key, id] of Object.entries(navMap)) {
+    const el = byId(id);
+    if (!el) continue;
+    if (key === active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
+  }
+}
+
+function roman(value) {
+  const numerals = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let rest = Number(value);
+  let text = "";
+  for (const [size, glyph] of numerals) {
+    while (rest >= size) { text += glyph; rest -= size; }
+  }
+  return text || String(value);
 }
 
 function renderChapters(active) {
@@ -72,41 +96,60 @@ function renderChapters(active) {
     const link = make("a");
     link.href = routeForChapter(chapter.id);
     if (chapter.id === active) link.setAttribute("aria-current", "page");
-    link.append(make("span", chapter.number, "chapter-index"), document.createTextNode(chapter.title));
+    link.append(make("span", roman(chapter.number), "chapter-index"), make("span", chapter.title, "chapter-name"));
     entry.append(link);
     return entry;
   }));
+}
+
+function renderChapterMeta(chapter) {
+  const parts = [chapter.lessons.length + " bài"];
+  const short = {lecture: "đề mẫu", self: "tự đặt", experiment: "thực nghiệm"};
+  for (const kind of Object.keys(groups)) {
+    const count = chapter.lessons.filter(entry => entry.kind === kind).length;
+    if (count) parts.push(count + " " + short[kind]);
+  }
+  byId("chapter-meta").textContent = parts.join(" · ");
 }
 
 function renderCatalog(chapter) {
   clearRun();
   lesson = null;
   simulation = null;
-  markArea(false);
+  markArea("library");
   setPresentation(false);
   byId("simulation-catalog").hidden = true;
   byId("simulation-detail").hidden = true;
+  byId("vault").hidden = true;
   byId("catalog").hidden = false;
   byId("lesson").hidden = true;
   byId("presentation").hidden = true;
-  byId("chapter-context").textContent = "Thư viện bài toán / Chương " + chapter.number;
+  byId("chapter-context").textContent = "Chương " + roman(chapter.number);
   byId("chapter-title").textContent = chapter.title;
   byId("chapter-summary").textContent = chapter.summary;
+  renderChapterMeta(chapter);
   const list = byId("lesson-list");
   list.replaceChildren();
+  let counter = 0;
   for (const [kind, heading] of Object.entries(groups)) {
     const entries = chapter.lessons.filter(entry => entry.kind === kind);
     if (entries.length === 0) continue;
-    const group = make("section", undefined, "group");
+    const group = make("section", undefined, "group kind-" + kind);
     const header = make("header", undefined, "group-head");
     header.append(make("h2", heading), make("span", entries.length + " bài", "group-count"));
-    group.append(header);
+    const items = make("ol", undefined, "toc");
     for (const entry of entries) {
+      counter += 1;
+      const item = make("li");
       const link = make("a", undefined, "entry");
       link.href = routeForLesson(entry.id);
-      link.append(make("strong", entry.title), make("small", entry.summary));
-      group.append(link);
+      const text = make("span", undefined, "entry-text");
+      text.append(make("strong", entry.title), make("small", entry.summary));
+      link.append(make("span", chapter.number + "." + counter, "entry-number"), text);
+      item.append(link);
+      items.append(item);
     }
+    group.append(header, items);
     list.append(group);
   }
   if (!list.childElementCount) list.append(make("p", "Chương này chưa có bài."));
@@ -117,22 +160,203 @@ function renderSimulationCatalog() {
   clearRun();
   lesson = null;
   simulation = null;
-  markArea(true);
+  markArea("simulation");
   setPresentation(false);
   byId("catalog").hidden = true;
   byId("lesson").hidden = true;
   byId("presentation").hidden = true;
   byId("simulation-detail").hidden = true;
+  byId("vault").hidden = true;
   byId("simulation-catalog").hidden = false;
   byId("simulation-status").textContent = simulationError;
-  byId("simulation-list").replaceChildren(...simulations.map(entry => {
+  byId("simulation-list").replaceChildren(...simulations.map((entry, index) => {
     const link = make("a", undefined, "simulation-card");
     link.href = simulationRoute(entry.id);
-    link.append(make("span", "Chương " + entry.chapter, "breadcrumb"),
-      make("strong", entry.title), make("span", entry.summary, "subtitle"));
+    const meta = make("span", undefined, "figure-meta");
+    meta.append(
+      make("span", String(index + 1).padStart(2, "0") + " · Chương " + roman(entry.chapter), "figure-number"),
+      make("span", "↗", "figure-arrow"));
+    const text = make("span", undefined, "figure-text");
+    text.append(make("strong", entry.title), make("span", entry.summary, "subtitle"));
+    link.append(meta, text);
     return link;
   }));
   byId("simulation-heading").focus();
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function renderVaultFilters() {
+  const chContainer = byId("vault-chapters");
+  chContainer.replaceChildren(...vaultChapterOptions.map(([key, label]) => {
+    const btn = make("button", label, "vault-pill");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(vaultState.chapter === key));
+    btn.addEventListener("click", () => {
+      vaultState.chapter = key;
+      renderVaultFilters();
+      renderVaultItems();
+    });
+    return btn;
+  }));
+  const kindContainer = byId("vault-kinds");
+  kindContainer.replaceChildren(...Object.entries(vaultKindLabels).map(([key, label]) => {
+    const btn = make("button", label, "vault-pill");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(vaultState.kind === key));
+    btn.addEventListener("click", () => {
+      vaultState.kind = key;
+      renderVaultFilters();
+      renderVaultItems();
+    });
+    return btn;
+  }));
+}
+
+async function toggleVaultSource(button, drawer, ref, card) {
+  const key = ref.file + "::" + ref.symbol;
+  const isSameOpen = !drawer.hidden && drawer.dataset.activeKey === key;
+  for (const peer of card.querySelectorAll(".vault-symbol-btn")) {
+    peer.setAttribute("aria-expanded", "false");
+  }
+  if (isSameOpen) {
+    drawer.hidden = true;
+    drawer.dataset.activeKey = "";
+    return;
+  }
+  button.setAttribute("aria-expanded", "true");
+  drawer.hidden = false;
+  drawer.dataset.activeKey = key;
+  drawer.replaceChildren(make("p", "Đang tải mã nguồn " + ref.symbol + "…", "vault-drawer-meta"));
+  try {
+    let snippet = sourceCache.get(key);
+    if (!snippet) {
+      const url = "/api/source?file=" + encodeURIComponent(ref.file) + "&symbol=" + encodeURIComponent(ref.symbol);
+      snippet = await request(url);
+      sourceCache.set(key, snippet);
+    }
+    if (drawer.dataset.activeKey !== key) return;
+    const head = make("div", undefined, "vault-drawer-head");
+    const meta = make("span", snippet.file + " · dòng " + snippet.line + " · " + snippet.symbol, "vault-drawer-meta");
+    const actions = make("div", undefined, "vault-drawer-actions");
+    const gh = make("a", "GitHub ↗");
+    gh.href = repository + snippet.file.split("/").map(encodeURIComponent).join("/") + "#L" + snippet.line;
+    gh.target = "_blank";
+    gh.rel = "noopener noreferrer";
+    const closeBtn = make("button", "Đóng", "vault-drawer-close");
+    closeBtn.type = "button";
+    closeBtn.addEventListener("click", () => {
+      drawer.hidden = true;
+      drawer.dataset.activeKey = "";
+      button.setAttribute("aria-expanded", "false");
+    });
+    actions.append(gh, closeBtn);
+    head.append(meta, actions);
+    const pre = make("pre");
+    pre.tabIndex = 0;
+    pre.append(make("code", snippet.code));
+    drawer.replaceChildren(head, pre);
+  } catch (error) {
+    if (drawer.dataset.activeKey !== key) return;
+    drawer.replaceChildren(make("p", error.message, "vault-drawer-meta error"));
+  }
+}
+
+function renderVaultItems() {
+  const grid = byId("vault-grid");
+  const status = byId("vault-status");
+  if (vaultError) {
+    status.textContent = vaultError;
+    grid.replaceChildren();
+    return;
+  }
+  const needle = normalizeText(vaultState.query).trim();
+  const filtered = vaultData.items.filter(item => {
+    if (vaultState.chapter !== "all" && item.chapter !== vaultState.chapter) return false;
+    if (vaultState.kind !== "all" && item.kind !== vaultState.kind) return false;
+    if (!needle) return true;
+    const haystack = normalizeText([
+      item.title, item.summary, item.notes, item.complexity, item.chapter_label,
+      ...(item.formulas || []), ...(item.tags || []),
+      ...(item.symbols || []).map(s => s.symbol + " " + s.label + " " + s.file),
+    ].join(" "));
+    return needle.split(/\s+/).every(part => haystack.includes(part));
+  });
+  status.textContent = filtered.length === vaultData.items.length
+    ? ""
+    : "Đang hiển thị " + filtered.length + " / " + vaultData.items.length + " mục phù hợp.";
+  if (!filtered.length) {
+    const empty = make("p", "Không tìm thấy thuật toán hoặc công thức khớp bộ lọc hiện tại.", "vault-empty");
+    grid.replaceChildren(empty);
+    return;
+  }
+  grid.replaceChildren(...filtered.map(item => {
+    const card = make("article", undefined, "vault-card");
+    const top = make("div", undefined, "vault-card-top");
+    top.append(
+      make("span", item.chapter_label + " · " + (vaultKindLabels[item.kind] || item.kind), "figure-number"),
+      make("span", item.complexity, "vault-complexity"));
+    const title = make("h2", item.title, "vault-title");
+    const summary = make("p", item.summary, "vault-summary");
+    const formulaBox = make("div", undefined, "math-display vault-formulas");
+    formulaBox.append(...(item.formulas || []).map(line => make("div", line, "math")));
+    const note = make("p", item.notes, "vault-note");
+    const drawer = make("div", undefined, "vault-code-drawer");
+    drawer.hidden = true;
+    const symbolsRow = make("div", undefined, "vault-symbols");
+    for (const ref of item.symbols || []) {
+      const btn = make("button", ref.label || ref.symbol, "vault-symbol-btn");
+      btn.type = "button";
+      btn.setAttribute("aria-expanded", "false");
+      btn.title = "Xem mã nguồn " + ref.file + " · " + ref.symbol;
+      btn.addEventListener("click", () => toggleVaultSource(btn, drawer, ref, card));
+      symbolsRow.append(btn);
+    }
+    const actions = make("div", undefined, "vault-actions");
+    if (item.lesson) {
+      const link = make("a", "Mở bài học →", "vault-link");
+      link.href = routeForLesson(item.lesson);
+      actions.append(link);
+    }
+    if (item.simulation) {
+      const simLink = make("a", "Mở mô phỏng ↗", "vault-link vault-link-sim");
+      simLink.href = simulationRoute(item.simulation);
+      actions.append(simLink);
+    }
+    card.append(top, title, summary, formulaBox, note, symbolsRow, drawer, actions);
+    return card;
+  }));
+}
+
+function renderVault(initialChapter) {
+  clearRun();
+  lesson = null;
+  simulation = null;
+  markArea("vault");
+  setPresentation(false);
+  byId("catalog").hidden = true;
+  byId("lesson").hidden = true;
+  byId("presentation").hidden = true;
+  byId("simulation-catalog").hidden = true;
+  byId("simulation-detail").hidden = true;
+  byId("vault").hidden = false;
+  if (initialChapter && vaultChapterOptions.some(([key]) => key === initialChapter)) {
+    vaultState.chapter = initialChapter;
+  }
+  const counts = vaultData.counts;
+  byId("vault-meta").textContent = counts
+    ? counts.total + " mục · " + counts.algorithm + " thuật toán · " + counts.formula + " công thức · " + counts.theorem + " định lý"
+    : "";
+  byId("vault-search").value = vaultState.query;
+  renderVaultFilters();
+  renderVaultItems();
+  byId("vault-heading").focus();
 }
 
 function sourceButton(label, sourceId) {
@@ -216,8 +440,8 @@ function showSource() {
   if (!source) return;
   byId("source-path").textContent = source.file + " · dòng " + source.line + " · " + source.symbol;
   byId("source-code").textContent = source.code;
-  byId("source-link").hidden = source.file.startsWith("app/");
-  byId("source-link").href = repository + source.file.split("/").map(encodeURIComponent).join("/");
+  byId("source-link").hidden = false;
+  byId("source-link").href = repository + source.file.split("/").map(encodeURIComponent).join("/") + "#L" + source.line;
 }
 
 function renderSources(sources, selected) {
@@ -333,7 +557,7 @@ function renderLesson(data, chapter) {
   byId("presentation").hidden = false;
   byId("back-link").href = routeForChapter(chapter.id);
   byId("lesson-title").textContent = data.title;
-  byId("lesson-context").textContent = "Chương " + chapter.number + " / " + groups[data.kind];
+  byId("lesson-context").textContent = "Chương " + roman(chapter.number) + " · " + groups[data.kind];
   renderMarkdown(byId("problem-content"), data.problem);
   solutionLayout.append(resultPane);
   renderMarkdown(byId("solution-content"), data.solution);
@@ -354,7 +578,7 @@ function renderSimulation(data) {
   byId("simulation-catalog").hidden = true;
   byId("simulation-detail").hidden = false;
   byId("presentation").hidden = false;
-  byId("simulation-context").textContent = "Chương " + data.chapter;
+  byId("simulation-context").textContent = "Chương " + roman(data.chapter) + " · Mô phỏng";
   byId("simulation-title").textContent = data.title;
   byId("simulation-question").textContent = data.question;
   byId("simulation-observation").textContent = data.observation;
@@ -755,6 +979,10 @@ async function navigate() {
       return;
     }
   }
+  if (type === "vault") {
+    renderVault(chapterId);
+    return;
+  }
   if (type === "simulation" || type === "simulations") {
     renderSimulationCatalog();
     if (type === "simulations" || !chapterId) return;
@@ -888,14 +1116,26 @@ for (const [index, tab] of tabs.entries()) {
 byId("see-solution").addEventListener("click", () => showTab(tabs[1], true));
 byId("source-selector").addEventListener("change", showSource);
 byId("presentation").addEventListener("click", () => setPresentation(!document.body.classList.contains("presenting")));
-window.addEventListener("hashchange", () => { if (chapters.length) navigate(); });
+byId("vault-search").addEventListener("input", event => {
+  vaultState.query = event.target.value;
+  renderVaultItems();
+});
+window.addEventListener("hashchange", () => {
+  if (!chapters.length) return;
+  window.scrollTo({top: 0, behavior: "instant"});
+  navigate();
+});
 
 const simulationRequest = request("/api/simulations").catch(error => {
   simulationError = error.message;
   return [];
 });
-Promise.all([request("/api/catalog"), simulationRequest]).then(data => {
-  [chapters, simulations] = data;
+const vaultRequest = request("/api/vault").catch(error => {
+  vaultError = error.message;
+  return {counts: null, items: []};
+});
+Promise.all([request("/api/catalog"), simulationRequest, vaultRequest]).then(data => {
+  [chapters, simulations, vaultData] = data;
   if (chapters.length) navigate();
 }).catch(error => {
   byId("chapter-summary").textContent = error.message;

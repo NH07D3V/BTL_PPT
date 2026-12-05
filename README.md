@@ -1,6 +1,6 @@
 # BTL: Lập trình Phương pháp toán cho Máy học bằng Python với Vibe Coding
 
-> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)** và **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)**. Bản hiện tại đạt **131 test** với `pytest`.
+> Kho mã có sản phẩm cho **Phần A (Flow + Pilot)**, **Phần B (Chương 1–6 + Ch4 Tự học)**, **Phần C (Mini-Pipeline C1 + Báo cáo phản tư C2)** và **Ứng dụng web tương tác (40 bài, 4 Mô phỏng, Kho tàng 32 thuật toán)**. Bản hiện tại đạt **142 test** với `pytest`.
 
 ## 1. Thông tin thực hiện & Công cụ AI
 - **Nhóm thực hiện:** Nhóm 14, hai thành viên. Xem [hồ sơ nhóm và phần việc](docs/team_contributions.md).
@@ -10,7 +10,9 @@
 ## 2. Cấu trúc kho mã
 ```text
 BTL_PPT/
-├── README.md                  # Tài liệu tổng quan & hướng dẫn chạy 1 lệnh
+├── README.md                  # Tài liệu tổng quan & danh mục sản phẩm
+├── SETUP.md                   # Hướng dẫn cài đặt chi tiết & xử lý sự cố
+├── run_web.bat                # Khởi chạy web 1 cú nhấp chuột trên Windows (tự setup .venv)
 ├── FOLLOW_ME.md               # Lộ trình step-by-step thực hiện BTL
 ├── requirements.txt           # Thư viện Python cần cài
 ├── pyproject.toml             # Cấu hình package `mlmath` và `pytest`
@@ -19,14 +21,17 @@ BTL_PPT/
 ├── prompts/                   # Prompt giai đoạn đầu và nhật ký bổ sung (supplemental_log.md)
 ├── flow/                      # Phần A: flow.mmd, flow.png, RULES.md, templates, checklist, risks, pilot
 ├── src/mlmath/                # Thư viện toán ML tự cài đặt dùng chung (pilot, utils, ch1..ch6)
-├── tests/                     # Unit tests kiểm chứng độc lập cho `mlmath`
-├── chapters/                  # Hồ sơ 6 chương: spec.md, src/, tests/, prompts.md, analysis.md (+ Ch4 selfstudy.md)
+├── app/                       # Ứng dụng web: Thư viện 40 bài, 4 Mô phỏng, Kho tàng thuật toán & nền ThreeUI
+├── tests/                     # Unit tests kiểm chứng độc lập cho `mlmath` và `app`
+├── chapters/                  # Hồ sơ 6 chương: spec.md, src/, tests/, lessons/, prompts.md, analysis.md
 ├── integration/               # Phần C1: Mini-pipeline ML End-to-End nối đủ 6 chương (Breast Cancer 97.08%)
 ├── notebooks/                 # Script vẽ toàn bộ đồ thị Chương 2–6 (`visualizations.py`)
 └── docs/                      # Báo cáo tổng hợp (report_summary.pdf), 8 đồ thị PNG & bảng đóng góp
 ```
 
 ## 3. Cài đặt môi trường & chạy kiểm thử (1 lệnh)
+
+> **Chạy nhanh 1 cú nhấp chuột (Windows):** Nhấp đúp [`run_web.bat`](run_web.bat) để tự tạo `.venv`, cài thư viện và mở ngay ứng dụng web tại `http://127.0.0.1:8765`. Xem hướng dẫn đầy đủ và xử lý sự cố tại [**SETUP.md**](SETUP.md).
 
 ```powershell
 # 1. Tạo và kích hoạt môi trường ảo (Windows PowerShell)
@@ -56,18 +61,22 @@ pytest
 - **Phần B (60%) — 6 Chương Toán cho ML:** [chapters/](chapters) + lõi [src/mlmath/](src/mlmath) (`ch1`–`ch6`, gồm [chapters/ch4_probability/selfstudy.md](chapters/ch4_probability/selfstudy.md) và đầy đủ 6 bộ đồ thị PNG trong `docs/`)
 - **Phần C (20%) — Tích hợp & Phản tư:** [integration/](integration) (`97.08%` trên Breast Cancer) · [reflection.pdf](reflection.pdf) (4 trang) · [docs/report_summary.pdf](docs/report_summary.pdf) (7 trang) · [PROMPT_LOG.md](PROMPT_LOG.md) · [docs/team_contributions.md](docs/team_contributions.md)
 
-## 6. Thư viện bài toán
+## 6. Thư viện bài toán, Mô phỏng & Kho tàng thuật toán
 
-Sau khi cài các phụ thuộc và kích hoạt môi trường ảo như ở mục 3, chạy từ thư mục gốc trong PowerShell.
+Cách nhanh nhất trên Windows là nhấp đúp [`run_web.bat`](run_web.bat) (xem chi tiết ở [SETUP.md](SETUP.md)). Hoặc chạy thủ công từ thư mục gốc trong PowerShell sau khi cài các phụ thuộc:
 
 ```powershell
-$env:PYTHONPATH = "src"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONPATH = "src;."
 python -m app.server
 ```
 
 Nếu đã cài package bằng `python -m pip install -e .`, chỉ cần lệnh chạy máy chủ. Có thể chọn cổng khác bằng `--port 8766`. Bấm Ctrl+C để dừng máy chủ.
 
-Mở [Thư viện bài toán](http://127.0.0.1:8765). Thư viện có 40 mục trên sáu chương, gồm đề mẫu, bài tự đặt và thực nghiệm. Mỗi mục có đề, lời giải và mã nguồn. Ba bài Thuyền đến đảo, Vận tải và Mô phỏng năm phân phối cho đổi đầu vào hoặc nạp lại mẫu. Ô **Mô phỏng** có bốn màn riêng cho thuyền, sai phân, độ phủ Wald và cỡ mẫu. Chế độ trình chiếu giữ tham số và kết quả đang xem.
+Mở [Thư viện bài toán](http://127.0.0.1:8765). Ứng dụng gồm 3 khu vực chính trên nền động ThreeUI `Interface Lines`:
+- **Mục lục**: 40 bài toán trên 6 chương (đề mẫu, bài tự đặt, thực nghiệm), có đề, lời giải, mã nguồn AST và chạy trực tiếp. Ba bài Thuyền đến đảo, Vận tải và Mô phỏng năm phân phối cho đổi đầu vào hoặc nạp lại mẫu. Chế độ trình chiếu giữ tham số và kết quả đang xem.
+- **Mô phỏng (`#simulations`)**: 4 màn thí nghiệm trực quan cho thuyền, sai phân, độ phủ Wald và cỡ mẫu.
+- **Kho tàng (`#vault`)**: tra cứu 32 thuật toán, công thức toán học và định lý nền tảng của toàn bộ thư viện `mlmath` (Ch1–Ch6 + Pipeline C1) với tìm kiếm tức thì, lọc theo chương/loại và xem mã nguồn Python trực tiếp từng hàm.
 
 ### Sửa hoặc thêm bài
 
