@@ -84,9 +84,16 @@ async function cachedStaticJson(path) {
   return staticCache.get(path);
 }
 
-function markArea(area) {
+function markArea(area, hasSidebar = false) {
   const active = typeof area === "boolean" ? (area ? "simulation" : "library") : area;
-  document.body.classList.toggle("simulating", active !== "library");
+  const showChapterSidebar = active === "library";
+  const showSimSidebar = active === "simulation" && hasSidebar;
+  document.body.classList.toggle("simulating", !showChapterSidebar && !showSimSidebar);
+  document.body.classList.toggle("sim-detail-mode", showSimSidebar);
+  const chSide = byId("chapter-sidebar");
+  const simSide = byId("sim-sidebar");
+  if (chSide) chSide.hidden = !showChapterSidebar;
+  if (simSide) simSide.hidden = !showSimSidebar;
   const navMap = {library: "library-nav", simulation: "simulation-nav", vault: "vault-nav"};
   for (const [key, id] of Object.entries(navMap)) {
     const el = byId(id);
@@ -172,22 +179,79 @@ function renderCatalog(chapter) {
   renderChapters(chapter.id);
 }
 
+function groupSimulationsByChapter(entries) {
+  const map = new Map();
+  for (const entry of entries) {
+    const chNum = Number(entry.chapter);
+    if (!map.has(chNum)) map.set(chNum, []);
+    map.get(chNum).push(entry);
+  }
+  return [...map.entries()].sort((a, b) => a[0] - b[0]);
+}
+
+function renderSimulationSidebar(activeId) {
+  const container = byId("sim-nav-groups");
+  if (!container) return;
+  const grouped = groupSimulationsByChapter(simulations);
+  container.replaceChildren(...grouped.map(([chNum, items]) => {
+    const chMeta = chapters.find(c => Number(c.number) === chNum);
+    const section = make("div", undefined, "sim-nav-group");
+    section.append(make("div", "Chương " + roman(chNum) + (chMeta ? " · " + chMeta.title : ""), "sim-nav-heading"));
+    const list = make("ol", undefined, "sim-nav-list");
+    for (const item of items) {
+      const li = make("li");
+      const link = make("a", undefined, "sim-nav-link");
+      link.href = simulationRoute(item.id);
+      if (item.id === activeId) link.setAttribute("aria-current", "page");
+      link.append(
+        make("span", String(item.order).padStart(2, "0"), "chapter-index"),
+        make("span", item.title, "chapter-name"));
+      li.append(link);
+      list.append(li);
+    }
+    section.append(list);
+    return section;
+  }));
+}
+
 function renderSimulationCards() {
   const visible = simChapterFilter === "all"
     ? simulations
     : simulations.filter(entry => String(entry.chapter) === simChapterFilter);
-  byId("simulation-list").replaceChildren(...visible.map((entry, index) => {
-    const link = make("a", undefined, "simulation-card");
-    link.href = simulationRoute(entry.id);
-    const meta = make("span", undefined, "figure-meta");
-    const num = String(entry.order || (index + 1)).padStart(2, "0");
-    meta.append(
-      make("span", num + " · Chương " + roman(entry.chapter), "figure-number"),
-      make("span", "↗", "figure-arrow"));
-    const text = make("span", undefined, "figure-text");
-    text.append(make("strong", entry.title), make("span", entry.summary, "subtitle"));
-    link.append(meta, text);
-    return link;
+  const grouped = groupSimulationsByChapter(visible);
+  byId("simulation-list").replaceChildren(...grouped.map(([chNum, items]) => {
+    const chMeta = chapters.find(c => Number(c.number) === chNum);
+    const block = make("section", undefined, "sim-chapter-section");
+    const head = make("header", undefined, "sim-chapter-head");
+    const titleWrap = make("div", undefined, "sim-chapter-title-wrap");
+    titleWrap.append(
+      make("span", "Chương " + roman(chNum), "figure-number"),
+      make("h2", chMeta ? chMeta.title : ("Chương " + roman(chNum)), "sim-chapter-name"));
+    const right = make("div", undefined, "sim-chapter-right");
+    right.append(make("span", items.length + " mô phỏng", "group-count"));
+    if (chMeta) {
+      const chLink = make("a", "Xem bài học →", "sim-chapter-link");
+      chLink.href = routeForChapter(chMeta.id);
+      right.append(chLink);
+    }
+    head.append(titleWrap, right);
+
+    const grid = make("div", undefined, "simulation-list");
+    grid.append(...items.map((entry, index) => {
+      const link = make("a", undefined, "simulation-card");
+      link.href = simulationRoute(entry.id);
+      const meta = make("span", undefined, "figure-meta");
+      const num = String(entry.order || (index + 1)).padStart(2, "0");
+      meta.append(
+        make("span", num + " · Sửa số trực tiếp", "figure-number"),
+        make("span", "↗", "figure-arrow"));
+      const text = make("span", undefined, "figure-text");
+      text.append(make("strong", entry.title), make("span", entry.summary, "subtitle"));
+      link.append(meta, text);
+      return link;
+    }));
+    block.append(head, grid);
+    return block;
   }));
 }
 
@@ -590,6 +654,11 @@ function clearRun() {
   activeRun?.abort();
   activeRun = null;
   byId("run-results").replaceChildren();
+  const simMetrics = byId("sim-metrics");
+  if (simMetrics) {
+    simMetrics.replaceChildren();
+    simMetrics.hidden = true;
+  }
   byId("run-status").textContent = "";
   byId("run-status").classList.remove("error");
   byId("run").disabled = false;
@@ -622,7 +691,8 @@ function renderLesson(data, chapter) {
 
 function renderSimulation(data) {
   simulation = data;
-  markArea("simulation");
+  markArea("simulation", true);
+  renderSimulationSidebar(data.id);
   byId("simulation-catalog").hidden = true;
   byId("simulation-detail").hidden = false;
   byId("presentation").hidden = false;
@@ -638,7 +708,7 @@ function renderSimulation(data) {
     related.textContent = "Bài liên quan · " + relatedLesson.title;
   }
   byId("simulation-workspace").append(resultPane);
-  byId("run-heading").textContent = "Dữ liệu và kết quả";
+  byId("run-heading").textContent = "Tham số điều khiển";
   const source = byId("simulation-source");
   source.open = false;
   source.append(sourcePanel);
@@ -1120,7 +1190,12 @@ function renderCurvePlot(model) {
 
 function renderResult(data) {
   const result = byId("run-results");
+  const simMetrics = byId("sim-metrics");
   result.replaceChildren();
+  if (simMetrics) {
+    simMetrics.replaceChildren();
+    simMetrics.hidden = true;
+  }
   if (data.metrics) {
     const list = make("dl", undefined, "result-metrics");
     list.append(...data.metrics.map(item => {
@@ -1128,7 +1203,12 @@ function renderResult(data) {
       group.append(make("dt", item.label), make("dd", format(item.value)));
       return group;
     }));
-    result.append(list);
+    if (simulation && simMetrics) {
+      simMetrics.append(list);
+      simMetrics.hidden = false;
+    } else {
+      result.append(list);
+    }
   }
   if (data.geometry && simulation?.interaction === "drag-boat") {
     boatBounds = data.geometry.bounds;
@@ -1140,7 +1220,15 @@ function renderResult(data) {
   if (data.curvePlot) result.append(renderCurvePlot(data.curvePlot));
   if (data.logChart) result.append(renderLogChart(data.logChart));
   if (data.intervalChart) result.append(renderIntervalChart(data.intervalChart));
-  for (const model of data.tables || []) result.append(renderTable(model));
+  if (data.tables?.length) {
+    if (simulation && data.tables.length > 1) {
+      const tgrid = make("div", undefined, "sim-tables-grid");
+      tgrid.append(...data.tables.map(renderTable));
+      result.append(tgrid);
+    } else {
+      for (const model of data.tables) result.append(renderTable(model));
+    }
+  }
   if (data.charts?.length) {
     const charts = make("div", undefined, "chart-list");
     charts.append(...data.charts.map(renderDistribution));

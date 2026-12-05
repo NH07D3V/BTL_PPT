@@ -157,17 +157,47 @@ h1[tabindex="-1"]:focus { outline: none; }
 .layout {
   flex: 1;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
 }
 .sidebar {
   position: sticky;
   top: 58px;
   align-self: start;
   min-height: calc(100vh - 58px);
-  padding: 2rem 1rem 2rem clamp(1.1rem, 2.5vw, 1.8rem);
-  background: rgba(6, 6, 8, .54);
+  max-height: calc(100vh - 58px);
+  overflow-y: auto;
+  padding: 1.8rem 1rem 2rem clamp(1.1rem, 2.2vw, 1.65rem);
+  background: rgba(6, 6, 8, .58);
   backdrop-filter: blur(8px);
   border-right: 1px solid var(--rule);
+}
+.sim-sidebar {
+  padding-top: 1.45rem;
+}
+.sim-nav-groups {
+  display: grid;
+  gap: 1.05rem;
+}
+.sim-nav-heading {
+  margin: 0 0 .35rem .55rem;
+  font-family: var(--mono);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sim-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.sim-sidebar a.sim-nav-link {
+  grid-template-columns: 1.7rem 1fr;
+  padding: .42rem .55rem;
+  font-size: .83rem;
 }
 .sidebar h2 { margin: 0 0 1rem .6rem; color: var(--faint); }
 .sidebar ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -211,13 +241,15 @@ h1[tabindex="-1"]:focus { outline: none; }
 .main {
   min-width: 0;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1560px;
   margin: 0 auto;
   min-height: calc(100vh - 58px);
   display: flex;
   flex-direction: column;
-  padding: clamp(2rem, 4vw, 3.2rem) clamp(1.2rem, 3.5vw, 3rem) 2.2rem;
+  padding: clamp(1.5rem, 2.8vw, 2.4rem) clamp(1.2rem, 2.8vw, 2.6rem) 2.2rem;
 }
+body.simulating .main { max-width: 1640px; }
+body.sim-detail-mode .main { max-width: 1580px; }
 
 /* ---------- Tiêu đề mở (không đóng khung hộp đè lên nền) ---------- */
 .page-heading { margin-bottom: 2rem; }
@@ -293,20 +325,63 @@ h2 { margin: 0; font: 600 1.04rem/1.3 var(--display); color: var(--ink); letter-
 .entry-text strong { display: block; font-weight: 580; font-size: .96rem; line-height: 1.38; color: var(--ink); }
 .entry-text small { display: block; margin-top: .18rem; font-size: .84rem; color: var(--muted); }
 
-/* ---------- Danh sách mô phỏng (lưới hairline 2×2 hòa nền) ---------- */
+/* ---------- Danh sách mô phỏng (chia nhóm theo từng chương) ---------- */
+.sim-chapter-list {
+  display: grid;
+  gap: 2rem;
+}
+.sim-chapter-section {
+  display: grid;
+  gap: .95rem;
+}
+.sim-chapter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .8rem 1.5rem;
+  flex-wrap: wrap;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--rule);
+}
+.sim-chapter-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: .85rem;
+  flex-wrap: wrap;
+}
+.sim-chapter-name {
+  margin: 0;
+  font: 600 1.2rem/1.25 var(--display);
+  letter-spacing: -.015em;
+  color: #ffffff;
+}
+.sim-chapter-right {
+  display: flex;
+  align-items: baseline;
+  gap: 1.15rem;
+}
+.sim-chapter-link {
+  font-family: var(--mono);
+  font-size: .74rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink-soft);
+}
+.sim-chapter-link:hover { color: #ffffff; }
 .simulation-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.1rem;
 }
 .simulation-card {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.1rem;
-  min-height: 162px;
-  padding: 1.35rem 1.5rem 1.45rem;
+  gap: 1rem;
+  min-height: 152px;
+  padding: 1.3rem 1.5rem 1.4rem;
   border-radius: 3px;
   color: var(--ink);
   text-decoration: none;
@@ -350,15 +425,18 @@ h2 { margin: 0; font: 600 1.04rem/1.3 var(--display); color: var(--ink); letter-
   font-size: .88rem;
   line-height: 1.55;
   color: var(--muted);
+  max-width: none;
 }
 
-.simulation-question { margin: .55rem 0 0; font-size: 1.04rem; color: var(--ink-soft); max-width: 60ch; }
-.simulation-observation { margin-bottom: 1.15rem; color: var(--muted); }
-.simulation-detail #simulation-workspace { max-width: 62rem; margin-bottom: 1.15rem; }
+.simulation-detail .page-heading { margin-bottom: .85rem; }
+.simulation-question { margin: .45rem 0 0; font-size: 1rem; color: var(--ink-soft); max-width: 82ch; }
+.simulation-observation { margin-bottom: 1.2rem; color: var(--muted); max-width: 88ch; font-size: .9rem; }
+.simulation-detail #simulation-workspace { width: 100%; max-width: none; margin-bottom: 1.25rem; }
 .simulation-detail details {
-  max-width: 62rem;
-  margin-top: .75rem;
-  padding: .85rem 1.15rem;
+  width: 100%;
+  max-width: none;
+  margin-top: .8rem;
+  padding: .9rem 1.25rem;
   border-radius: 3px;
   background: var(--surface);
   backdrop-filter: blur(8px);
@@ -368,6 +446,7 @@ h2 { margin: 0; font: 600 1.04rem/1.3 var(--display); color: var(--ink); letter-
 .simulation-detail details > .prose, .simulation-detail details > #source { margin-top: .9rem; }
 .simulating .layout { grid-template-columns: minmax(0, 1fr); }
 .simulating .sidebar { display: none; }
+body.sim-detail-mode .layout { grid-template-columns: 274px minmax(0, 1fr); }
 
 .back {
   display: inline-flex;
@@ -495,9 +574,57 @@ h2 { margin: 0; font: 600 1.04rem/1.3 var(--display); color: var(--ink); letter-
   border: 1px solid var(--rule);
 }
 .result-pane h2 { color: #ffffff; }
-.simulation-detail .result-pane { position: static; }
+.simulation-detail .result-pane {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(310px, 380px) minmax(0, 1fr);
+  gap: 1.4rem 1.85rem;
+  align-items: start;
+  padding: 1.45rem 1.6rem 1.6rem;
+}
+.simulation-detail .result-controls {
+  position: sticky;
+  top: 74px;
+  padding-right: 1.4rem;
+  border-right: 1px solid var(--rule-subtle);
+}
+.simulation-detail .result-stage {
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+}
+.simulation-detail .result-stage > #run-results > :first-child,
+.simulation-detail .result-stage > #drag-plot:not([hidden]) > :first-child {
+  margin-top: 0;
+}
 .simulation-detail .result-toolbar { justify-content: flex-start; }
-.simulation-detail .run-inputs { max-width: 36rem; }
+.simulation-detail .run-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+  max-width: none;
+}
+.simulation-detail .run-inputs label:only-child,
+.simulation-detail .run-inputs .batch-controls {
+  grid-column: 1 / -1;
+}
+.simulation-detail #sim-metrics .result-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0 0;
+}
+.sim-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.sim-tables-grid .table-wrap { margin-top: 0; }
+.simulation-detail .chart-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.simulation-detail .chart-list .chart { margin-top: 0; }
 .result-pane form { margin-top: .8rem; }
 .result-toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .batch-controls { display: flex; gap: .55rem; flex: 1 0 100%; flex-wrap: wrap; }
@@ -531,7 +658,7 @@ h2 { margin: 0; font: 600 1.04rem/1.3 var(--display); color: var(--ink); letter-
   background: rgba(5, 5, 7, .65);
   border: 1px solid var(--rule-subtle);
 }
-.result-metrics dt { color: var(--faint); }
+.result-metrics dt { color: var(--muted); text-transform: none; font-size: .76rem; letter-spacing: .01em; }
 .result-metrics dd {
   margin: .2rem 0 0;
   font: 600 1.04rem/1.3 var(--mono);
@@ -580,7 +707,9 @@ table tr:last-child td { border-bottom: 0; }
 .chart-samples::before { background: rgba(255, 255, 255, .45); }
 .chart-theory::before { background: var(--terracotta); border-radius: 50%; }
 .lesson-chart { padding: .65rem .75rem; }
-.study-plot { display: block; width: 100%; height: auto; max-width: 38rem; margin: .4rem auto; }
+.study-plot { display: block; width: 100%; height: auto; max-width: 44rem; margin: .4rem auto; }
+.simulation-detail .study-plot { max-width: 100%; max-height: 460px; }
+.simulation-detail #drag-plot .geometry { max-height: 440px; }
 .study-plot text { font: 13px var(--sans); fill: var(--muted); }
 .plot-selected, .plot-reference { stroke: rgba(255, 255, 255, .55); stroke-dasharray: 4 3; }
 .plot-reference { stroke-width: 1.4; }
@@ -697,8 +826,8 @@ code { font: .85rem/1.68 var(--mono); }
 .vault-status:empty { display: none; }
 .vault-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
   align-items: start;
 }
 .vault-empty {
@@ -866,23 +995,34 @@ code { font: .85rem/1.68 var(--mono); }
 /* ---------- Trình chiếu ---------- */
 body.presenting .layout { grid-template-columns: minmax(0, 1fr); }
 body.presenting .sidebar, body.presenting .colophon { display: none; }
-body.presenting .main { max-width: 1440px; }
+body.presenting .main { max-width: 1680px; }
 body.presenting .prose, body.presenting table, body.presenting code { font-size: 1.08rem; }
 body.presenting .result-pane { font-size: 1.04rem; }
 
 /* ---------- Màn hình nhỏ ---------- */
+@media (max-width: 1360px) {
+  .vault-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1180px) {
+  .simulation-detail .result-pane { grid-template-columns: minmax(0, 1fr); }
+  .simulation-detail .result-controls { position: static; padding-right: 0; border-right: 0; padding-bottom: 1rem; border-bottom: 1px solid var(--rule-subtle); }
+  .simulation-detail .run-inputs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .simulation-detail #sim-metrics .result-metrics { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+}
 @media (max-width: 960px) {
-  .layout { grid-template-columns: 205px minmax(0, 1fr); }
-  .solution-layout, .groups, .vault-grid { grid-template-columns: minmax(0, 1fr); }
+  .layout, body.sim-detail-mode .layout { grid-template-columns: 215px minmax(0, 1fr); }
+  .solution-layout, .groups, .vault-grid, .sim-tables-grid, .simulation-detail .chart-list { grid-template-columns: minmax(0, 1fr); }
   .result-pane { position: static; }
 }
-@media (max-width: 660px) {
+@media (max-width: 720px) {
   .topbar { position: static; }
   .primary-nav a, .text-button { min-height: 44px; }
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: static; min-height: 0; padding: .75rem; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .layout, body.sim-detail-mode .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: static; min-height: 0; max-height: none; padding: .75rem; border-right: 0; border-bottom: 1px solid var(--rule); }
   .sidebar h2, .sidebar-note { display: none; }
   .sidebar ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sim-nav-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .sim-sidebar .sim-nav-list { grid-template-columns: minmax(0, 1fr); }
   .sidebar a { grid-template-columns: 1.5rem 1fr; padding: .42rem .4rem; font-size: .78rem; }
   .simulation-list { grid-template-columns: minmax(0, 1fr); }
 }

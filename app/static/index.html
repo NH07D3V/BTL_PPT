@@ -28,10 +28,15 @@
   </header>
 
   <div class="layout">
-    <nav class="sidebar" aria-label="Giáo trình">
+    <nav class="sidebar" id="chapter-sidebar" aria-label="Giáo trình">
       <h2>Mục lục</h2>
       <ol id="chapters"></ol>
       <p class="sidebar-note">Mỗi bài gồm đề, lời giải, mã nguồn và có thể chạy lại trên dữ liệu mẫu.</p>
+    </nav>
+
+    <nav class="sidebar sim-sidebar" id="sim-sidebar" aria-label="Mô phỏng theo chương" hidden>
+      <h2>Mô phỏng theo chương</h2>
+      <div id="sim-nav-groups" class="sim-nav-groups"></div>
     </nav>
 
     <main id="main" class="main">
@@ -48,13 +53,13 @@
       <section id="simulation-catalog" hidden>
         <header class="page-heading opener">
           <p class="breadcrumb">Phòng thí nghiệm tương tác · Sửa số trực tiếp</p>
-          <h1 id="simulation-heading" tabindex="-1">Mô phỏng</h1>
-          <p class="subtitle deck">Đổi tham số, sửa ma trận, kéo điểm trên hình và xem thuật toán trả lời ngay trên đủ 6 chương giáo trình. Mỗi mô phỏng gắn trực tiếp với mã nguồn `mlmath`.</p>
+          <h1 id="simulation-heading" tabindex="-1">Mô phỏng theo chương</h1>
+          <p class="subtitle deck">Đổi tham số, sửa ma trận, kéo điểm trên hình và xem thuật toán trả lời ngay trên đủ 6 chương giáo trình. Mỗi mô phỏng gắn trực tiếp với mã nguồn <span class="mono">mlmath</span>.</p>
           <p id="simulation-meta" class="chapter-meta"></p>
           <p id="simulation-status" class="subtitle" role="status"></p>
         </header>
         <div id="simulation-filters" class="vault-filters sim-filters" role="group" aria-label="Lọc mô phỏng theo chương"></div>
-        <div id="simulation-list" class="simulation-list"></div>
+        <div id="simulation-list" class="sim-chapter-list"></div>
       </section>
 
       <article id="simulation-detail" class="simulation-detail" hidden>
@@ -96,17 +101,22 @@
           <div class="solution-layout">
             <div class="prose" id="solution-content"></div>
             <aside id="result-pane" class="result-pane" aria-labelledby="run-heading">
-              <h2 id="run-heading">Chạy thuật toán</h2>
-              <form id="run-form">
-                <div id="run-inputs" class="run-inputs" hidden></div>
-                <div class="result-toolbar">
-                  <button id="run" class="button primary" type="submit">Chạy dữ liệu mẫu</button>
-                  <button id="reset-inputs" class="button" type="button" hidden>Nạp lại mẫu</button>
-                </div>
-              </form>
-              <p id="run-status" class="run-status" role="status"></p>
-              <div id="drag-plot" hidden></div>
-              <div id="run-results"></div>
+              <div class="result-controls">
+                <h2 id="run-heading">Chạy thuật toán</h2>
+                <form id="run-form">
+                  <div id="run-inputs" class="run-inputs" hidden></div>
+                  <div class="result-toolbar">
+                    <button id="run" class="button primary" type="submit">Chạy dữ liệu mẫu</button>
+                    <button id="reset-inputs" class="button" type="button" hidden>Nạp lại mẫu</button>
+                  </div>
+                </form>
+                <p id="run-status" class="run-status" role="status"></p>
+                <div id="sim-metrics" hidden></div>
+              </div>
+              <div class="result-stage">
+                <div id="drag-plot" hidden></div>
+                <div id="run-results"></div>
+              </div>
             </aside>
           </div>
         </section>
